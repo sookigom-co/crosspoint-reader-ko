@@ -111,6 +111,8 @@ Upon turning the device on for the first time, you will be placed on the **[Home
 
 The Home screen is the main entry point to the firmware. From here you can navigate to **[Reading Mode](#4-reading-mode)** with the most recently read book, **[Browse Files](#33-browse-files-screen)**, the **[Library](#34-library-screen)**, **[File Transfer](#35-file-transfer-screen)**, or **[Settings](#36-settings)**.
 
+When another app (for example MicroSlate) is installed in the device's other firmware slot, an **Apps** entry also appears just before Settings. It lists that app with its version. Selecting it restarts the device into that app, and the device keeps starting that app until it is switched back from inside that app; CrossPoint cannot switch back on its own. In MicroSlate the switch back is in its main menu.
+
 ### 3.2 Reading Mode
 
 See [Reading Mode](#4-reading-mode) below for more information.
@@ -354,7 +356,7 @@ Settings are grouped into **System**, **Display**, **Reader**, **Controls**, **L
 
 - **Rebuild library index**: Rescan the SD card for books while preserving the arrival history of books already in the index.
 
-- **Check for updates**: Check for Crosspoint firmware updates over Wi-Fi. Firmware can also be updated without a USB connection by placing a `firmware.bin` file on the SD card. Neither option is available on the BOOX Picco, which is updated over USB.
+- **Check for updates**: Check for Crosspoint firmware updates over Wi-Fi. Firmware can also be updated without a USB connection by placing a `firmware.bin` file on the SD card. Neither option is available on the BOOX Picco, which is updated over USB. While another app is installed in the other firmware slot (see [Home Screen](#31-home-screen)), both update paths refuse to write so that the other app is not overwritten: "Check for updates" still reports a newer version, but the install stops with "Another app is in the update slot", and an SD-card `firmware.bin` is refused as soon as it is selected. To update CrossPoint on such a device, flash the new image over USB into the slot CrossPoint runs from; on the dual-boot images that is the first slot at 0x10000, which is also where the generic USB instructions in the README write.
 
 - **Plugins** (**Settings → Connectivity**): Enable or disable SD-card plugins. Clean installs start disabled; upgrades with existing plugins are kept enabled automatically. Disabling plugins leaves all plugin files on the SD card but stops plugin discovery and execution until they are enabled again.
   - Enabling plugins immediately adds **Plugins** to the Home screen, even when no plugins are installed yet. Sideloaded SD-card plugins work without Plugin Hub.

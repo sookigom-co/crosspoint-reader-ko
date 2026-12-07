@@ -70,7 +70,7 @@ struct ProgressLine {
 };
 
 constexpr int MAX_RECENT_BOOKS = 4;
-constexpr int MAX_MENU_ITEMS = 5;  // Four core actions plus optional OPDS.
+constexpr int MAX_MENU_ITEMS = 6;  // Four core actions plus optional OPDS/Plugins and Apps.
 
 inline int positive(const int value) { return std::max(1, value); }
 
