@@ -2,6 +2,7 @@
 
 #include <BlePageTurnerJson.h>
 #include <I18n.h>
+#include <LegacyConfigPath.h>
 #include <Logging.h>
 #include <ObfuscationUtils.h>
 
@@ -318,6 +319,14 @@ bool CrossPointSettings::fromJson(JsonVariantConst doc) {
   // Korean SD .epdfont selections — managed by FontSelectionActivity, not in SettingsList.
   copyToField(customFontPath, doc["customFontPath"] | "", sizeof(customFontPath));
   copyToField(systemFontPath, doc["systemFontPath"] | "", sizeof(systemFontPath));
+  // A font picked from the old /.crosspoint/fonts folder must keep pointing at the moved file.
+  const auto rewriteFontPath = [&needsResave](char* path, const size_t size) {
+    if (!legacy_config_path::rewrite(path, size)) return;
+    needsResave = true;
+    if (path[0] == '\0') LOG_ERR("CPS", "SD font path too long after the move to /.config; built-in font used");
+  };
+  rewriteFontPath(customFontPath, sizeof(customFontPath));
+  rewriteFontPath(systemFontPath, sizeof(systemFontPath));
 
   // Language -- stored as code string for stability across enum reorders.
   if (doc["language"].is<const char*>()) {

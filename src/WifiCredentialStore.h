@@ -42,10 +42,17 @@ class WifiCredentialStore : public PersistableStore<WifiCredentialStore> {
 
   friend class PersistableStore<WifiCredentialStore>;
 
+  // Decodes one "credentials" entry; false (and needsResave) when it is corrupt.
+  static bool parseCredential(JsonObjectConst obj, WifiCredential& cred, bool& needsResave);
+
  public:
   static const char* getFilePath() { return "/.config/wifi.json"; }
   void toJson(JsonDocument& doc) const;
   bool fromJson(JsonVariantConst doc);
+
+  // Adds the networks saved in another wifi.json (the layout before /.config) that
+  // this store lacks, saves, and deletes that file. An unreadable file is left in place.
+  bool importLegacyFile(const char* path);
 
   // Credential management
   bool addCredential(const std::string& ssid, const std::string& password);

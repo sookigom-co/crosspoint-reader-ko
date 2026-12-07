@@ -2,6 +2,7 @@
 
 #include <FontCacheManager.h>
 #include <GfxRenderer.h>
+#include <LegacyConfigPath.h>
 #include <Logging.h>
 #include <Memory.h>
 #include <Serialization.h>
@@ -427,6 +428,8 @@ std::unique_ptr<ImageBlock> ImageBlock::deserialize(HalFile& file) {
   std::string path;
   std::string src;
   serialization::readString(file, path);
+  // Section caches from before the /.config layout name the old folder; drop at the next SECTION_FILE_VERSION bump.
+  legacy_config_path::rewrite(path);
   serialization::readString(file, src);
   int16_t w, h;
   serialization::readPod(file, w);

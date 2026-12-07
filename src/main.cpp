@@ -48,6 +48,7 @@
 #include "network/DualBoot.h"
 #include "platform/UsbSerialJtagHandoff.h"
 #include "util/ButtonNavigator.h"
+#include "util/ConfigDirMigration.h"
 #include "util/PluginEvents.h"
 #include "util/ScreenshotUtil.h"
 #include "util/SlideSwitch.h"
@@ -769,6 +770,9 @@ void setup() {
   }
 
   HalSystem::checkPanic();
+
+  // Before any store or cache is read, so an older card keeps its settings and positions.
+  ConfigDirMigration::migrateLegacyLayout();
 
   APP_STATE.loadFromFile();
   const bool isSleepWake = wakeupReason == HalGPIO::WakeupReason::PowerButton;
