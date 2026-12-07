@@ -38,7 +38,12 @@ TEST(ProtectedPaths, NamesSdFatWouldTrimOrAliasStillMatch) {
   EXPECT_TRUE(isSensitivePath("/.config/crosspoint/OPDS~1.JSO"));
   EXPECT_TRUE(isSensitivePath("/.config/WIFI~1.JSO"));
   EXPECT_TRUE(isSensitivePath("/CROSSP~1/wifi.json"));
-  EXPECT_FALSE(isSensitivePath("/Books/Photos/IMG~1.JPG"));  // no store lives under /Books
+  EXPECT_TRUE(isSensitivePath("/CON~1F3A/wifi.json"));  // SdFat's alias after a collision: 4 hex digits
+  EXPECT_TRUE(isSensitivePath("/.config/CRO~abcd/koreader.json"));
+  EXPECT_TRUE(isSensitivePath("/.config/crosspoint/KOR~1F3A.JSO"));
+  EXPECT_TRUE(isSensitivePath("/CONFIG~1"));  // the aliased folder itself (MOVE/COPY/DELETE of a store folder)
+  EXPECT_FALSE(isSensitivePath("/Books/CON~ABCD/wifi.json"));  // no store lives under /Books
+  EXPECT_FALSE(isSensitivePath("/Books/Photos/IMG~1.JPG"));
   EXPECT_FALSE(isSensitivePath("/.config/crosspoint/plugins/MONTH~1.JS"));
   EXPECT_FALSE(isSensitivePath("/Books/a~b.epub"));
 }

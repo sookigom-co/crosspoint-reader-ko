@@ -99,7 +99,7 @@ The saved-credential stores (`/.config/wifi.json`, `/.config/crosspoint/opds.jso
 `/.config/crosspoint/koreader.json`, the `/.config/crosspoint/wifi.json` that the
 first-boot move passes through, and the old `/.crosspoint/` locations) can never
 be downloaded, uploaded, renamed, moved, deleted or written by a plugin over the
-network, however the path is spelled.
+network, however the path is spelled. WebDAV applies the same check.
 
 ### `GET /download`
 
@@ -509,7 +509,12 @@ OPTIONS, GET, HEAD, PUT, DELETE, PROPFIND, MKCOL, MOVE, COPY, LOCK, UNLOCK
 Notes:
 
 - `PUT` writes to a temporary `.davtmp` file first, then renames it into place.
-- Protected paths are rejected.
+- Protected paths are rejected with 403 by GET, HEAD, PUT, DELETE, MKCOL, MOVE
+  and COPY: names starting with `.`, `System Volume Information` and `XTCache`
+  (compared the way SdFat opens them: case-insensitive, leading spaces and
+  trailing dots or spaces ignored), and the credential stores listed under
+  `GET /api/files` however they are spelled or aliased. PROPFIND still reports
+  the names and sizes inside a folder given by path.
 - `LOCK` and `UNLOCK` are accepted for client compatibility only. The server
   does not implement full WebDAV Class 2 locking semantics such as persistent
   locks or lock discovery.

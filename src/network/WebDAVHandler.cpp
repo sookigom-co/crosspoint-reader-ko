@@ -6,6 +6,7 @@
 #include <Logging.h>
 
 #include "ClippingStore.h"
+#include "ProtectedPaths.h"
 #include "util/BookCacheUtils.h"
 #include "util/TaskWatchdog.h"
 
@@ -776,6 +777,8 @@ void WebDAVHandler::urlEncodePath(const String& path, String& out) const {
 }
 
 bool WebDAVHandler::isProtectedPath(const String& path) const {
+  // Credential stores, including their 8.3 aliases, under any spelling.
+  if (protectedpaths::isSensitivePath(path.c_str())) return true;
   // Check every segment of the path, not just the last one.
   // This prevents access to e.g. /.hidden/somefile or /System Volume Information/foo
   int start = 0;
@@ -788,11 +791,14 @@ bool WebDAVHandler::isProtectedPath(const String& path) const {
     if (end == -1) end = path.length();
 
     String segment = path.substring(start, end);
+    // Compare the name SdFat opens: leading spaces skipped, trailing dots and spaces dropped.
+    while (segment.startsWith(" ")) segment.remove(0, 1);
+    while (segment.endsWith(".") || segment.endsWith(" ")) segment.remove(segment.length() - 1);
 
     if (segment.startsWith(".")) return true;
 
     for (const auto* item : FsHelpers::HIDDEN_ITEMS) {
-      if (segment.equals(item)) return true;
+      if (segment.equalsIgnoreCase(item)) return true;
     }
 
     start = end + 1;
