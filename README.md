@@ -246,11 +246,11 @@ CrossPoint Reader is pretty aggressive about caching data down to the SD card to
 ### Data caching
 
 The first time chapters of a book are loaded, they are cached to the SD card. Subsequent loads are served from the
-cache. This cache directory exists at `.crosspoint` on the SD card. The structure is as follows:
+cache. This cache directory exists at `.config/crosspoint` on the SD card. The structure is as follows:
 
 ```text
-.crosspoint/
-├── epub_<hash>/         # one directory per book, named by content hash
+.config/crosspoint/
+├── epub_<hash>/         # one directory per book, named by a hash of the file path
 │   ├── progress.bin     # reading position (chapter, page, etc.)
 │   ├── cover.bmp        # generated cover image
 │   ├── book.bin         # metadata: title, author, spine, TOC
@@ -265,7 +265,9 @@ cache. This cache directory exists at `.crosspoint` on the SD card. The structur
 └── recent.json          # recent books list
 ```
 
-Removing `/.crosspoint` clears all cached metadata and forces a full regeneration on next open. Book deletes, overwrites, and moves done through the firmware or web UI clear or re-key matching caches; manual SD-card edits may leave stale cache directories behind.
+Removing `/.config/crosspoint` clears all cached metadata and forces a full regeneration on next open. Book deletes, overwrites, and moves done through the firmware or web UI clear or re-key matching caches; manual SD-card edits may leave stale cache directories behind.
+
+Saved Wi-Fi networks are the one settings file outside this folder: they live in `/.config/wifi.json` so that another app on the device (the MicroSlate dual-boot companion) can use the same list. A card written by earlier firmware still has `/.crosspoint/`; the first boot renames that folder to `/.config/crosspoint/` and moves its `wifi.json` to `/.config/wifi.json`, so settings, reading positions, and caches carry over. If `/.config/wifi.json` already exists (for example, written by MicroSlate), the networks from the old file are added to it and the old file is removed. If `/.config/crosspoint/` already has content, the old folder is left in place and the device uses the new one.
 
 For more details on the internal file structures, see the [file formats document](./docs/file-formats.md).
 

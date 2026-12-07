@@ -26,7 +26,7 @@ browser-only plugin (no `device.json`) can explain how to use it from the web
 UI; without a README the row does nothing. `title`/`description` are read from
 `manifest.json`, with `device.json` overriding when present.
 
-`<root>` is any of `/.crosspoint/plugins`, `/plugins`, or `/.plugins` — the
+`<root>` is any of `/.config/crosspoint/plugins`, `/plugins`, or `/.plugins` — the
 first two-dot-free options exist so plugins are easy to copy onto the card
 from a computer. All three roots are scanned; on a name collision the earlier
 root in that order wins.
@@ -75,7 +75,7 @@ Plugins** to **Enabled** clears it, which brings the installer entry back.
 For users who prefer manual installation, Plugin Hub can be downloaded directly
 from <https://github.com/crosspoint-reader/crosspoint-plugin-hub/releases>. Copy or
 extract the `pluginhub` folder so it ends up at one of these supported locations:
-`/.crosspoint/plugins/pluginhub/`, `/plugins/pluginhub/`, or
+`/.config/crosspoint/plugins/pluginhub/`, `/plugins/pluginhub/`, or
 `/.plugins/pluginhub/`.
 
 A plugin can ship any combination: `plugin.js` alone (web-only),
@@ -485,7 +485,7 @@ JSON catalogs may also map `description`, `detail_author`, and `repository` for 
 
 ### Testing a new manifest
 
-1. Copy the plugin folder to `/.crosspoint/plugins/<name>/` on the SD card.
+1. Copy the plugin folder to `/.config/crosspoint/plugins/<name>/` on the SD card.
 2. Enable **Settings → Connectivity → Plugins**, then open **Home → Plugins → your title**. With no token and no `auth`
    block you should see the not-signed-in screen; with `auth`, the code/QR
    screen.

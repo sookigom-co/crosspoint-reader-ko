@@ -17,7 +17,7 @@ graph TD
     E --> H[Home/Library/Settings flows]
     E --> I[Network/Web server flows]
     G --> J[lib/Epub parsing + layout + hyphenation]
-    J --> K[SD cache in .crosspoint]
+    J --> K[SD cache in .config/crosspoint]
     E --> L[GfxRenderer]
     L --> M[E-ink display buffer]
 ```
@@ -142,7 +142,8 @@ Two singletons are central:
 Typical persisted areas on SD:
 
 ```text
-/.crosspoint/
+/.config/wifi.json        (saved Wi-Fi networks; outside the app folder so the MicroSlate dual-boot app can read the same list)
+/.config/crosspoint/
   epub_<hash>/
     book.bin
     css_rules.cache

@@ -340,7 +340,7 @@ Settings are grouped into **System**, **Display**, **Reader**, **Controls**, **L
 
 - **Time to Sleep** (**Settings → Display**): Set the duration of inactivity before the device automatically goes to sleep; options are 1, 3, 5, 10 (default), 15 or 30 minutes.
 
-- **Wi-Fi Networks**: Connect to Wi-Fi networks for file transfers and firmware updates.
+- **Wi-Fi Networks**: Connect to Wi-Fi networks for file transfers and firmware updates. Saved networks are stored in `/.config/wifi.json` on the SD card, outside the `.config/crosspoint` folder, so that the MicroSlate dual-boot app (see **Home → Apps**) can use the same list.
 
 - **Bluetooth Page Turner** (**Settings → Connectivity**): Enable Bluetooth, then open **Scan for Remotes** to connect a page turner. **Paired Remotes** lists saved remotes; selecting a row marked **Forget** removes it. Once connected, open **Map Buttons**, choose a page, chapter, Confirm, Back, reader menu, or clipping action, and press the remote button within 15 seconds. Release the button within 15 seconds: a hold of at least 0.7 seconds is mapped separately from its tap. If the remote never reports a release, learning waits 15 seconds and saves the press as a tap. Hold Confirm on an action, or long-press its row, to clear it. Back cancels learning or returns to the Bluetooth menu. Mapping is optional: without custom mappings, the default remote controls remain available. Each button gesture maps to one action; assigning it again replaces its previous action. Confirm and Back act like the device buttons while reading and in the reader list menu. Next/Previous Page navigate items while a reader menu is open and turn pages when it is closed. Bluetooth can also be toggled from the reader list menu or the toolbar’s **More** menu.
 
@@ -364,7 +364,7 @@ Settings are grouped into **System**, **Display**, **Reader**, **Controls**, **L
   - Selecting that Plugin Hub entry offers **Install**, **Hide**, or **Cancel**. **Install** downloads Plugin Hub over Wi-Fi. If you back out of Wi-Fi selection, installation is cancelled, Wi-Fi is turned back off, and you return to Plugins with the installer still available. **Hide** removes only the Plugin Hub install entry; it does not disable plugins or affect sideloaded plugins. **Cancel** leaves the entry unchanged.
   - **Hide** persists across reboots. Setting **Settings → Connectivity → Plugins** to **Enabled** again brings the installer back.
   - Plugins with web settings appear on the **Plugins** page of the web UI while **File Transfer** is running. Its link is hidden while plugins are disabled.
-  - Plugin Hub is optional. Users who prefer manual installation can download it directly from [crosspoint-plugin-hub releases](https://github.com/crosspoint-reader/crosspoint-plugin-hub/releases) and copy/extract the `pluginhub` folder so it ends up at `/.crosspoint/plugins/pluginhub/`, `/plugins/pluginhub/`, or `/.plugins/pluginhub/`. Once installed, Plugin Hub appears as a normal entry under **Home → Plugins**.
+  - Plugin Hub is optional. Users who prefer manual installation can download it directly from [crosspoint-plugin-hub releases](https://github.com/crosspoint-reader/crosspoint-plugin-hub/releases) and copy/extract the `pluginhub` folder so it ends up at `/.config/crosspoint/plugins/pluginhub/`, `/plugins/pluginhub/`, or `/.plugins/pluginhub/`. Once installed, Plugin Hub appears as a normal entry under **Home → Plugins**.
 
 - **Language**: Set the UI language: Korean (default) or English.
 
@@ -610,7 +610,7 @@ In **Transparent** and **Cover + Transparent**, the page or cover shows through 
 
 The reader font is the built-in Pretendard 10pt. Other fonts are loaded from `.epdfont` files on the SD card.
 
-- Copy `.epdfont` files to `/fonts/`, `/.fonts/` or `/.crosspoint/fonts/`. A family may also sit in its own folder, for example `/fonts/<Family>/<Family>_14.epdfont`.
+- Copy `.epdfont` files to `/fonts/`, `/.fonts/` or `/.config/crosspoint/fonts/`. A family may also sit in its own folder, for example `/fonts/<Family>/<Family>_14.epdfont`.
 - `.epdfont` files can be made from TTF/OTF fonts with the font converter at https://crosspoint.kr/font-converter.
 - KoPub Batang 14pt (the built-in font up to 1.6.5-ko.3) ships with every release as `KoPubBatang-14.epdfont`.
 - Pretendard 14pt (the built-in reader font from 1.6.5-ko.4 to 1.6.5-ko.11) ships with every release as `Pretendard-14.epdfont`.
@@ -723,7 +723,7 @@ To create a bookmark, hold **Confirm** for about half a second while inside a bo
 
 To open bookmarks, press **Confirm** while inside a book. Then navigate to the **Bookmarks** menu. Bookmarks can be opened by navigating to them and pressing **Confirm**, which will redirect you to that place in the book. You can delete bookmarks by holding **Confirm** for about 0.7 seconds, and then pressing **Confirm** again to confirm deletion, or **Back** to cancel.
 
-Bookmarks are stored in the `.crosspoint/bookmarks` folder in the JSON format.
+Bookmarks are stored in the `.config/crosspoint/bookmarks` folder in the JSON format.
 
 ### 5.3 Clippings and Highlights
 
@@ -733,7 +733,7 @@ Select **View Clippings** to browse saved excerpts for the current book. Press *
 
 Each book can store up to **1,024 clippings on ESP32-S3 devices** or **256 on ESP32-C3 devices**. These limits also apply to clippings downloaded through sync.
 
-The structured clipping store under `.crosspoint/clippings` keeps up to **4 KiB of UTF-8 text per clipping**. Longer selections must be shortened before saving. CrossPoint also appends up to **2,000 UTF-8 bytes** of each saved excerpt to `My Clippings.txt` in the root of the SD card, using Kindle-compatible formatting. If that export fails, the clipping remains saved and the message reports the export failure.
+The structured clipping store under `.config/crosspoint/clippings` keeps up to **4 KiB of UTF-8 text per clipping**. Longer selections must be shortened before saving. CrossPoint also appends up to **2,000 UTF-8 bytes** of each saved excerpt to `My Clippings.txt` in the root of the SD card, using Kindle-compatible formatting. If that export fails, the clipping remains saved and the message reports the export failure.
 
 Local book and folder moves carry clipping data with them. Deleting a local book removes its local clipping data; it does not delete already synced server copies or historical entries in `My Clippings.txt`. Deleting an individual clipping likewise leaves the text export untouched, but queues its server deletion for the next enabled manual sync. `My Clippings.txt` is an independent append-only export, not the source used to restore or sync highlights.
 
@@ -795,4 +795,4 @@ Press **Ctrl-C** or close the graph window to exit.
 
 If the device is stuck in a bootloop, press and release the Reset button. Then, press and hold on to the configured Back button and the Power Button to boot to the Home Screen.
 
-There can be issues with broken cache or config. In this case, delete the `.crosspoint` directory on your SD card (or consider deleting only `settings.json`, `state.json`, or `epub_*` cache directories in the `.crosspoint/` folder).
+There can be issues with broken cache or config. In this case, delete the `.config/crosspoint` directory on your SD card (or consider deleting only `settings.json`, `state.json`, or `epub_*` cache directories in the `.config/crosspoint/` folder). Saved Wi-Fi networks are kept separately in `/.config/wifi.json`. Earlier firmware used a `.crosspoint` directory instead; the first boot after updating moves it to `.config/crosspoint`. If your settings or reading positions look reset after the update and a `.crosspoint` folder is still on the card, the move was skipped or failed (usually because `.config/crosspoint` already had content): copy the files from `.crosspoint` into `.config/crosspoint` from a computer (create that folder if it is missing and replace the newer copies), then remove `.crosspoint`. If both folders hold the same files after a power loss or card error during that first boot, run your computer's disk check on the card before deleting either folder. If your saved Wi-Fi networks are missing after the update, delete `/.config/wifi.json` from a computer; the old list is imported again at the next boot. A leftover `/.config/crosspoint/wifi.json` that the serial log reports as unreadable on every boot can be deleted from a computer as well.

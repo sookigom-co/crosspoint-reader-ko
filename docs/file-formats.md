@@ -1,6 +1,7 @@
 # File Formats
 
-These formats describe the SD-card cache files under `/.crosspoint/epub_<hash>/`.
+These formats describe the files CrossPoint writes under `/.config/` on the SD
+card, most of them in `/.config/crosspoint/epub_<hash>/`.
 All POD fields are written in the ESP32 little-endian representation used by
 `Serialization.h`; strings are length-prefixed UTF-8.
 
@@ -687,7 +688,7 @@ if (parsedSize != fileSize) {
 }
 ```
 
-## CLX1 — library index (`.crosspoint/library.idx`)
+## CLX1 — library index (`.config/crosspoint/library.idx`)
 
 Written by `lib/LibraryIndex/LibraryBuilder.cpp`, read by `LibraryIndexFile`. One
 file describing every book on the card, so the shelf can sort and search
@@ -786,7 +787,7 @@ make a real book disappear.
 `selfSize` is the expected file size. Comparing it against the real one is a free
 truncation guard: a build cut short by a power failure cannot pass.
 
-## Clipping store (`/.crosspoint/clippings/epub_<path-hash>.bin`)
+## Clipping store (`/.config/crosspoint/clippings/epub_<path-hash>.bin`)
 
 Version 4 retains the version 3 header and page-local range fields. After each
 record's layout signature it stores `startOffset` and `endOffset` (uint32 chapter
@@ -807,3 +808,48 @@ Book moves rename the store and its `.deleted` journal (plus recovery sidecars)
 together. The stored source path is informational and is refreshed on the next
 save; the current file path selects the store. Local book deletion cleans up all
 of these sidecars but preserves the independent `My Clippings.txt` export.
+
+## Shared Wi-Fi list (`/.config/wifi.json`)
+
+Written by `src/WifiCredentialStore.cpp`. This is the one settings file outside
+`/.config/crosspoint/` because the MicroSlate dual-boot app reads and writes the
+same list; the two apps never run at the same time. Anything that writes this
+file must follow the rules below, or CrossPoint drops the entry on its next load.
+
+```json
+{
+  "lastConnectedSsid": "home",
+  "credentials": [
+    { "ssid": "home", "password_obf": "<base64>", "password_len": 12, "password_crc32": 305419896 }
+  ]
+}
+```
+
+- `password_obf` is the password XOR-ed byte by byte with the device's 6-byte
+  eFuse MAC (`esp_efuse_mac_get_default`, repeated) and base64-encoded
+  (`lib/Serialization/ObfuscationUtils.cpp`). The same card in another device
+  decodes to a different string of the same length; `password_crc32` detects
+  that, while `password_len` only catches a truncated or malformed `password_obf`.
+- `password_len` is the plaintext length (at most 64 bytes); `password_crc32`
+  is the CRC-32 of the plaintext (`lib/Serialization/CredentialIntegrity.h`).
+  An entry whose decoded password fails either check is discarded and the file
+  is rewritten without it. An entry without `password_len` or `password_crc32`
+  (written before upstream #2834) is accepted and rewritten with both fields as
+  soon as the file has been loaded; so is a plaintext `password` field, which
+  the firmware has accepted since upstream #920 (for a hand-made file) but has
+  never written itself.
+- An open network is stored as `"password_obf": ""`, `"password_len": 0`,
+  `"password_crc32": 0`.
+- At most 8 entries are read; entries beyond the eighth are ignored on load and
+  disappear from the file on the next save. `lastConnectedSsid` is tried first
+  on the next connection and may name an SSID that is not listed.
+- CrossPoint rewrites the whole document from its in-memory list when it saves:
+  fields it does not know are not preserved, entries are written in load order,
+  and new networks are appended.
+- First boot on the `/.config` layout: `/.crosspoint/wifi.json` moves with the
+  folder to `/.config/crosspoint/wifi.json` and is then merged into this file
+  (networks whose SSID is already listed are skipped, `lastConnectedSsid` is
+  kept when already set); the old file is deleted only after the merged list has
+  been saved. Saves use the store's usual `wifi.json.tmp` write followed by a
+  replace; a power cut between the delete of the old `wifi.json` and the rename
+  of `.tmp` leaves only the complete `.tmp`, which the next load does not read.
