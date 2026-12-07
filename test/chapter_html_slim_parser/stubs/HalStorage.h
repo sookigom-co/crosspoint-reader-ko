@@ -82,7 +82,7 @@ class HalStorage {
   int readOpens = 0;
   std::string dictionaryTempPath;
   std::string resolvePath(const std::string& path) const {
-    return path == "/.crosspoint/dicthtml.tmp" && !dictionaryTempPath.empty() ? dictionaryTempPath : path;
+    return path == "/.config/crosspoint/dicthtml.tmp" && !dictionaryTempPath.empty() ? dictionaryTempPath : path;
   }
   HalFile open(const char* path, int) { return HalFile(resolvePath(path).c_str()); }
   bool openFileForRead(const char*, const std::string& path, HalFile& file) {

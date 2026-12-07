@@ -126,7 +126,7 @@ size_t findBreakPosition(const GfxRenderer& renderer, int fontId, const std::str
 }  // namespace
 
 bool TxtReaderActivity::loadBook() {
-  txt = makeUniqueNoThrow<Txt>(bookPath, "/.crosspoint");
+  txt = makeUniqueNoThrow<Txt>(bookPath, "/.config/crosspoint");
   if (!txt) {
     LOG_ERR("TRS", "Failed to allocate TXT object");
     return false;

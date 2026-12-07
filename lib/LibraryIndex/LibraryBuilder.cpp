@@ -21,12 +21,12 @@
 namespace library {
 namespace {
 
-constexpr char INDEX_PATH[] = "/.crosspoint/library.idx";
-constexpr char NEW_PATH[] = "/.crosspoint/library.new";
-constexpr char BACKUP_PATH[] = "/.crosspoint/library.bak";
-constexpr char STAGE_PATH[] = "/.crosspoint/library.stage";
-constexpr char DIRTY_PATH[] = "/.crosspoint/library.dirty";
-constexpr char CACHE_DIR[] = "/.crosspoint";
+constexpr char INDEX_PATH[] = "/.config/crosspoint/library.idx";
+constexpr char NEW_PATH[] = "/.config/crosspoint/library.new";
+constexpr char BACKUP_PATH[] = "/.config/crosspoint/library.bak";
+constexpr char STAGE_PATH[] = "/.config/crosspoint/library.stage";
+constexpr char DIRTY_PATH[] = "/.config/crosspoint/library.dirty";
+constexpr char CACHE_DIR[] = "/.config/crosspoint";
 // Sticky fallback when the marker could not be persisted (card unavailable at
 // write time): callers must still see the index as stale until a rebuild clears it.
 bool dirtyInMemory = false;

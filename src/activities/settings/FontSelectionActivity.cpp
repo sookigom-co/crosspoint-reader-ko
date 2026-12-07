@@ -18,7 +18,7 @@ namespace fui = freeink::ui;
 
 namespace {
 constexpr const char* DEFAULT_FONT_NAME = "Pretendard (기본)";
-constexpr const char* CACHE_DIR = "/.crosspoint/cache";
+constexpr const char* CACHE_DIR = "/.config/crosspoint/cache";
 
 // Index of `path` in `fontFiles`, or 0 (the built-in default entry) when it is not listed.
 int indexOfFont(const std::vector<std::string>& fontFiles, const char* path) {
@@ -158,10 +158,10 @@ void FontSelectionActivity::loadFontList() {
   fontNames.emplace_back(isSystemTarget() ? "Pretendard (기본)" : DEFAULT_FONT_NAME);
 
   // Ensure fonts directory exists
-  Storage.mkdir("/.crosspoint");
+  Storage.mkdir("/.config/crosspoint");
   Storage.mkdir(FONTS_DIR);
 
-  // Scan /.crosspoint/fonts, the visible /fonts root, and the hidden /.fonts root.
+  // Scan /.config/crosspoint/fonts, the visible /fonts root, and the hidden /.fonts root.
   // Each scan also descends one level into per-family subfolders (the layout:
   // /fonts/<Family>/<Family>_<size>.epdfont, or /.fonts/<Family>/... when hidden).
   scanFontsInDirectory(FONTS_DIR);

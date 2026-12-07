@@ -13,8 +13,8 @@
 
 namespace {
 constexpr const char* PLUGIN_HUB_BASE_URL = "https://pluginhub.crosspointreader.com/";
-constexpr const char* PLUGIN_HUB_DIR = "/.crosspoint/plugins/pluginhub";
-constexpr const char* PLUGIN_HUB_INSTALL_MARKER = "/.crosspoint/plugins/pluginhub/.installing";
+constexpr const char* PLUGIN_HUB_DIR = "/.config/crosspoint/plugins/pluginhub";
+constexpr const char* PLUGIN_HUB_INSTALL_MARKER = "/.config/crosspoint/plugins/pluginhub/.installing";
 constexpr const char* PLUGIN_HUB_FILES[] = {"manifest.json", "device.json", "plugin.js", "README.md"};
 
 std::string pluginHubPath(const char* filename) { return std::string(PLUGIN_HUB_DIR) + "/" + filename; }
@@ -68,7 +68,7 @@ void PluginHubInstallActivity::startBrowse() {
 }
 
 HttpDownloader::DownloadError PluginHubInstallActivity::installPluginHub() {
-  if ((!Storage.exists("/.crosspoint") && !Storage.mkdir("/.crosspoint")) ||
+  if ((!Storage.exists("/.config/crosspoint") && !Storage.mkdir("/.config/crosspoint")) ||
       (!Storage.exists(PluginLocations::ROOTS[0]) && !Storage.mkdir(PluginLocations::ROOTS[0]))) {
     LOG_ERR("PHUB", "Unable to create plugin root");
     return HttpDownloader::FILE_ERROR;

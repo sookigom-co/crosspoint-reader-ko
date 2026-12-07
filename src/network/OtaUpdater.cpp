@@ -189,7 +189,7 @@ bool OtaUpdater::isUpdateNewerKO() const {
 }
 
 namespace {
-constexpr const char* kOtaSdPath = "/.crosspoint/ota_firmware.bin";
+constexpr const char* kOtaSdPath = "/.config/crosspoint/ota_firmware.bin";
 
 // Stash the activity-side progress callback so the firmware-flasher's free
 // progress callback can fan back into it (we need a void* ctx hop).
@@ -237,7 +237,7 @@ OtaUpdater::OtaUpdaterError OtaUpdater::installUpdate(ProgressCallback onProgres
   render = true;
   if (onProgress) onProgress(ctx);
 
-  Storage.mkdir("/.crosspoint", true);
+  Storage.mkdir("/.config/crosspoint", true);
 
   HalFile sdFile;
   if (!Storage.openFileForWrite("OTA", kOtaSdPath, sdFile) || !sdFile) {

@@ -39,7 +39,7 @@ class LcpDeviceStore : public PersistableStore<LcpDeviceStore> {
   std::string deviceId;
   std::string privHex;  // 64 hex chars
 
-  static const char* getFilePath() { return "/.crosspoint/lcp_device.json"; }
+  static const char* getFilePath() { return "/.config/crosspoint/lcp_device.json"; }
   void toJson(JsonDocument& doc) const {
     doc["device_id"] = deviceId;
     doc["priv_obf"] = obfuscation::obfuscateToBase64(privHex);

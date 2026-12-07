@@ -7,7 +7,7 @@
 
 /**
  * Picks an SD-card .epdfont for the reader body or the UI fallback slot.
- * Rows come from /.crosspoint/fonts, /fonts and /.fonts; row 0 is the built-in default.
+ * Rows come from /.config/crosspoint/fonts, /fonts and /.fonts; row 0 is the built-in default.
  */
 class FontSelectionActivity final : public UiListActivity {
  public:
@@ -39,7 +39,7 @@ class FontSelectionActivity final : public UiListActivity {
   int currentFontIndex() const;
   void loadFontList();
 
-  static constexpr const char* FONTS_DIR = "/.crosspoint/fonts";
+  static constexpr const char* FONTS_DIR = "/.config/crosspoint/fonts";
   static constexpr const char* ROOT_FONTS_DIR = "/fonts";
   static constexpr const char* HIDDEN_FONTS_DIR = "/.fonts";  // upstream hidden font root
 

@@ -15,7 +15,7 @@ using namespace library;
 
 namespace {
 
-constexpr char INDEX[] = "/.crosspoint/library.idx";
+constexpr char INDEX[] = "/.config/crosspoint/library.idx";
 
 std::string numbered(const char* prefix, const unsigned value) {
   char text[32];
@@ -62,8 +62,8 @@ TEST(LibraryBookFileTest, RejectsOtherFilesAndHiddenNames) {
   EXPECT_FALSE(isLibraryBookFile(""));
   EXPECT_FALSE(isLibraryBookFile("/Books/book.pdf"));
   EXPECT_FALSE(isLibraryBookFile("/Books/book.epub.part"));
-  EXPECT_FALSE(isLibraryBookFile("/.crosspoint/library.dirty"));
-  EXPECT_FALSE(isLibraryBookFile("/.crosspoint/plugins/foo/README.md"));
+  EXPECT_FALSE(isLibraryBookFile("/.config/crosspoint/library.dirty"));
+  EXPECT_FALSE(isLibraryBookFile("/.config/crosspoint/plugins/foo/README.md"));
   EXPECT_FALSE(isLibraryBookFile("/.plugins/foo/notes.txt"));
   EXPECT_FALSE(isLibraryBookFile("/Books/.hidden/book.epub"));
   EXPECT_FALSE(isLibraryBookFile("/Books/._book.epub"));
@@ -194,8 +194,8 @@ TEST_F(LibraryBuilderTest, StagingAndIndexWritesAreBatched) {
 
   ASSERT_TRUE(buildLibraryIndex("/", stats, false));
 
-  EXPECT_LT(fake::writesByPath["/.crosspoint/library.stage"], 64u);
-  EXPECT_LT(fake::writesByPath["/.crosspoint/library.new"], 32u);
+  EXPECT_LT(fake::writesByPath["/.config/crosspoint/library.stage"], 64u);
+  EXPECT_LT(fake::writesByPath["/.config/crosspoint/library.new"], 32u);
 }
 
 TEST_F(LibraryBuilderTest, ParentDuplicateTrackingSurvivesDirectoryRecursion) {
@@ -386,11 +386,11 @@ TEST_F(LibraryBuilderTest, ReadWriteCloseAndAllocationFailuresRetainPreviousInde
   EXPECT_EQ(fake::files[INDEX]->bytes, old);
   fake::failWrite = -1;
 
-  fake::failWritePath = "/.crosspoint/library.new";
+  fake::failWritePath = "/.config/crosspoint/library.new";
   EXPECT_FALSE(buildLibraryIndex("/", stats, true));
   EXPECT_EQ(fake::files[INDEX]->bytes, old);
 
-  fake::failClosePath = "/.crosspoint/library.new";
+  fake::failClosePath = "/.config/crosspoint/library.new";
   EXPECT_FALSE(buildLibraryIndex("/", stats, true));
   EXPECT_EQ(fake::files[INDEX]->bytes, old);
 
@@ -417,8 +417,8 @@ TEST_F(LibraryBuilderTest, TruncatedPersistedPathHashAbortsAndRetainsTheLiveInde
 
   EXPECT_FALSE(buildLibraryIndex("/", stats, true));
   EXPECT_EQ(fake::files[INDEX]->bytes, corrupted);
-  EXPECT_FALSE(Storage.exists("/.crosspoint/library.stage"));
-  EXPECT_FALSE(Storage.exists("/.crosspoint/library.stage.f"));
+  EXPECT_FALSE(Storage.exists("/.config/crosspoint/library.stage"));
+  EXPECT_FALSE(Storage.exists("/.config/crosspoint/library.stage.f"));
 }
 
 TEST_F(LibraryBuilderTest, LibrariesPastOldGateAndAtFormatCeilingKeepAllOrders) {

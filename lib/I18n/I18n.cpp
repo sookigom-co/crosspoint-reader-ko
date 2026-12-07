@@ -12,7 +12,7 @@
 using namespace i18n_strings;
 
 // Settings file path
-static constexpr const char* SETTINGS_FILE = "/.crosspoint/language.bin";
+static constexpr const char* SETTINGS_FILE = "/.config/crosspoint/language.bin";
 static constexpr uint8_t SETTINGS_VERSION = 2;
 // v1 stored Language as a raw enum index. Upstream 1.2.0 inserted Belarusian at
 // position 11 (alphabetical tie-break with korean.yaml _order="11"), shifting
@@ -52,7 +52,7 @@ I18n& I18n::getInstance() {
 
         // Persist with current version so migration runs only once per device.
         if (version != SETTINGS_VERSION) {
-          Storage.mkdir("/.crosspoint");
+          Storage.mkdir("/.config/crosspoint");
           HalFile saveFile;
           if (Storage.openFileForWrite("I18N", SETTINGS_FILE, saveFile)) {
             serialization::writePod(saveFile, SETTINGS_VERSION);
@@ -91,7 +91,7 @@ void I18n::setLanguage(Language lang) {
   _language = lang;
 
   // Persist language selection to SD card
-  Storage.mkdir("/.crosspoint");
+  Storage.mkdir("/.config/crosspoint");
   HalFile file;
   if (!Storage.openFileForWrite("I18N", SETTINGS_FILE, file)) {
     LOG_ERR("I18N", "Failed to save language setting");

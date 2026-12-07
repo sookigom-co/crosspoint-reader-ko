@@ -20,7 +20,7 @@ int loadBookProgress(const std::string& path) {
   uint8_t data[10]{};
   if (FsHelpers::hasTxtExtension(path)) {
     // TxtReaderActivity progress.bin: magic "TXTP", version 2, file size at 5, byte offset at 33.
-    Txt txt(path, "/.crosspoint");
+    Txt txt(path, "/.config/crosspoint");
     HalFile file;
     uint8_t progress[41];
     if (!Storage.openFileForRead("HOME", txt.getCachePath() + "/progress.bin", file) ||
@@ -34,7 +34,7 @@ int loadBookProgress(const std::string& path) {
   }
   if (FsHelpers::hasReflowableBookExtension(path)) {
     // Metadata objects exceed the stack budget; only the featured book is loaded, once per entry.
-    auto epub = makeUniqueNoThrow<Epub>(path, "/.crosspoint");
+    auto epub = makeUniqueNoThrow<Epub>(path, "/.config/crosspoint");
     if (!epub) {
       LOG_ERR("HOME", "OOM: progress metadata");
       return -1;
@@ -54,7 +54,7 @@ int loadBookProgress(const std::string& path) {
     return std::clamp(static_cast<int>(epub->calculateProgress(spine, fraction) * 100 + 0.5f), 0, 100);
   }
   if (FsHelpers::hasXtcExtension(path)) {
-    auto xtc = makeUniqueNoThrow<Xtc>(path, "/.crosspoint");
+    auto xtc = makeUniqueNoThrow<Xtc>(path, "/.config/crosspoint");
     if (!xtc) {
       LOG_ERR("HOME", "OOM: XTC progress metadata");
       return -1;

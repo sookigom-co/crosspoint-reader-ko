@@ -4,11 +4,11 @@
 #include <vector>
 
 // Plugin folders may live under any of these SD roots; earlier roots win on
-// name collisions. /.crosspoint/plugins is the historical home; /plugins and
-// /.plugins are friendlier for users copying folders onto the card from a
-// computer.
+// name collisions. /.config/crosspoint/plugins is the firmware's own root (the
+// Plugin Hub installs there); /plugins and /.plugins are friendlier for users
+// copying folders onto the card from a computer.
 namespace PluginLocations {
-inline constexpr const char* ROOTS[] = {"/.crosspoint/plugins", "/plugins", "/.plugins"};
+inline constexpr const char* ROOTS[] = {"/.config/crosspoint/plugins", "/plugins", "/.plugins"};
 inline constexpr size_t ROOT_COUNT = sizeof(ROOTS) / sizeof(ROOTS[0]);
 inline constexpr const char* INSTALL_MARKER = ".installing";
 

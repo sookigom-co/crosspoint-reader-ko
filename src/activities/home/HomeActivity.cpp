@@ -109,14 +109,14 @@ void HomeActivity::resolveGridCoverPaths() {
     // Constructors only derive cache paths; no metadata parsing or image generation.
     // Keep these large objects off the task stack and release each before the next book.
     if (FsHelpers::hasReflowableBookExtension(book.path) && !FsHelpers::hasTxtExtension(book.path)) {
-      auto epub = makeUniqueNoThrow<Epub>(book.path, "/.crosspoint");
+      auto epub = makeUniqueNoThrow<Epub>(book.path, "/.config/crosspoint");
       if (!epub) {
         LOG_ERR("HOME", "OOM: EPUB thumbnail path");
         continue;
       }
       book.coverBmpPath = epub->getThumbBmpPath();
     } else if (FsHelpers::hasXtcExtension(book.path)) {
-      auto xtc = makeUniqueNoThrow<Xtc>(book.path, "/.crosspoint");
+      auto xtc = makeUniqueNoThrow<Xtc>(book.path, "/.config/crosspoint");
       if (!xtc) {
         LOG_ERR("HOME", "OOM: XTC thumbnail path");
         continue;
@@ -131,7 +131,7 @@ void HomeActivity::loadGridCover(RecentBook& book, int height, bool& showingLoad
     return;
   // Only one parser lives at a time; EPUB/XTC objects exceed the stack budget.
   if (FsHelpers::hasReflowableBookExtension(book.path) && !FsHelpers::hasTxtExtension(book.path)) {
-    auto epub = makeUniqueNoThrow<Epub>(book.path, "/.crosspoint");
+    auto epub = makeUniqueNoThrow<Epub>(book.path, "/.config/crosspoint");
     if (!epub) {
       LOG_ERR("HOME", "OOM: cover EPUB");
       return;
@@ -147,7 +147,7 @@ void HomeActivity::loadGridCover(RecentBook& book, int height, bool& showingLoad
       return;
     }
   } else if (FsHelpers::hasXtcExtension(book.path)) {
-    auto xtc = makeUniqueNoThrow<Xtc>(book.path, "/.crosspoint");
+    auto xtc = makeUniqueNoThrow<Xtc>(book.path, "/.config/crosspoint");
     if (!xtc) {
       LOG_ERR("HOME", "OOM: cover XTC");
       return;
@@ -181,9 +181,9 @@ void HomeActivity::loadRecentCovers(int coverHeight) {
     if (book.coverBmpPath.empty() && !book.path.empty()) {
       const auto h = std::to_string(std::hash<std::string>{}(book.path));
       if (FsHelpers::hasXtcExtension(book.path)) {
-        book.coverBmpPath = "/.crosspoint/xtc_" + h + "/thumb_[HEIGHT].bmp";
+        book.coverBmpPath = "/.config/crosspoint/xtc_" + h + "/thumb_[HEIGHT].bmp";
       } else if (FsHelpers::hasEpubExtension(book.path)) {
-        book.coverBmpPath = "/.crosspoint/epub_" + h + "/thumb_[HEIGHT].bmp";
+        book.coverBmpPath = "/.config/crosspoint/epub_" + h + "/thumb_[HEIGHT].bmp";
       }
     }
 
@@ -201,7 +201,7 @@ void HomeActivity::loadRecentCovers(int coverHeight) {
       if (!Storage.exists(coverPath.c_str())) {
         // If epub/txt/md, try to load the metadata for title/author and cover
         if (FsHelpers::hasReflowableBookExtension(book.path) && !FsHelpers::hasTxtExtension(book.path)) {
-          Epub epub(book.path, "/.crosspoint");
+          Epub epub(book.path, "/.config/crosspoint");
           // Skip loading css since we only need metadata here
           const bool cacheLoaded = epub.load(false, true);
 
@@ -224,7 +224,7 @@ void HomeActivity::loadRecentCovers(int coverHeight) {
           requestUpdate();
         } else if (FsHelpers::hasXtcExtension(book.path)) {
           // Handle XTC file
-          Xtc xtc(book.path, "/.crosspoint");
+          Xtc xtc(book.path, "/.config/crosspoint");
           if (xtc.load()) {
             // Try to generate thumbnail image for Continue Reading card
             if (!showingLoading) {

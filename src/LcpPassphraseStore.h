@@ -26,7 +26,7 @@ class LcpPassphraseStore : public PersistableStore<LcpPassphraseStore> {
   friend class PersistableStore<LcpPassphraseStore>;
 
  public:
-  static const char* getFilePath() { return "/.crosspoint/lcp_passphrases.json"; }
+  static const char* getFilePath() { return "/.config/crosspoint/lcp_passphrases.json"; }
   void toJson(JsonDocument& doc) const;
   bool fromJson(JsonVariantConst doc);
 

@@ -29,4 +29,4 @@ done
 echo ""
 echo "Conversion complete!"
 echo ""
-echo "Copy the contents of $OUTPUT_DIR to your SD card's /.crosspoint/fonts/ directory"
+echo "Copy the contents of $OUTPUT_DIR to your SD card's /.config/crosspoint/fonts/ directory"

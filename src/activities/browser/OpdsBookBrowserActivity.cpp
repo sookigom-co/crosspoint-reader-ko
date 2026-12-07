@@ -917,7 +917,7 @@ void OpdsBookBrowserActivity::loadDetailCover(const std::string& docUrl, const s
   lower.reserve(url.size());
   for (const char c : url) lower += static_cast<char>((c >= 'A' && c <= 'Z') ? c + 32 : c);
   const bool isPng = lower.find(".png") != std::string::npos;
-  std::string tmp = "/.crosspoint/opds_cover";
+  std::string tmp = "/.config/crosspoint/opds_cover";
   tmp += isPng ? ".png" : ".jpg";
 
   if (ESP.getFreeHeap() < HttpDownloader::MIN_TLS_FREE_HEAP) {

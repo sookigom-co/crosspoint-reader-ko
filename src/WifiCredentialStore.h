@@ -22,6 +22,8 @@ struct WifiCredentialSummary {
  * Passwords are XOR-obfuscated with the device's unique hardware MAC address
  * and base64-encoded before writing to JSON (not cryptographically secure,
  * but prevents casual reading and ties credentials to the specific device).
+ * The file sits outside /.config/crosspoint so the MicroSlate dual-boot app
+ * can read and write the same list in this format.
  */
 class WifiCredentialStore : public PersistableStore<WifiCredentialStore> {
  private:
@@ -41,7 +43,7 @@ class WifiCredentialStore : public PersistableStore<WifiCredentialStore> {
   friend class PersistableStore<WifiCredentialStore>;
 
  public:
-  static const char* getFilePath() { return "/.crosspoint/wifi.json"; }
+  static const char* getFilePath() { return "/.config/wifi.json"; }
   void toJson(JsonDocument& doc) const;
   bool fromJson(JsonVariantConst doc);
 

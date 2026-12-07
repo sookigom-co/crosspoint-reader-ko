@@ -76,8 +76,8 @@ EpdFont pretendard10RegularFont(&pretendard_10_regular);
 EpdFontFamily readerFontFamily(10, &pretendard10RegularFont);
 
 // Korean fonts loading from SD card is disabled due to memory constraints
-// Font files should be in /.crosspoint/fonts/ directory
-constexpr char FONT_DIR[] = "/.crosspoint/fonts";
+// Font files should be in /.config/crosspoint/fonts/ directory
+constexpr char FONT_DIR[] = "/.config/crosspoint/fonts";
 
 // Helper function to safely load an SD font with comprehensive error handling
 // Returns true if loading succeeded
@@ -451,7 +451,7 @@ const bleturner::Host host{heap,          releaseCaches, deliver, yieldForRadio,
                            holdFullSpeed, log,           nullptr};
 }  // namespace pageturner
 
-constexpr char SLEEP_FRAME_FILE[] = "/.crosspoint/sleep_frame.bin";
+constexpr char SLEEP_FRAME_FILE[] = "/.config/crosspoint/sleep_frame.bin";
 
 static void saveSleepFrameBuffer() {
   HalFile file;

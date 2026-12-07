@@ -21,7 +21,7 @@ struct OpdsTokens {
 };
 
 /**
- * Persists per-server OAuth tokens on SD (/.crosspoint/opds_tokens.json) so the
+ * Persists per-server OAuth tokens on SD (/.config/crosspoint/opds_tokens.json) so the
  * device does not re-authenticate every session, and can refresh an expired
  * access token using its refresh token.
  */
@@ -38,7 +38,7 @@ class OpdsTokenStore : public PersistableStore<OpdsTokenStore> {
   friend class PersistableStore<OpdsTokenStore>;
 
  public:
-  static const char* getFilePath() { return "/.crosspoint/opds_tokens.json"; }
+  static const char* getFilePath() { return "/.config/crosspoint/opds_tokens.json"; }
   void toJson(JsonDocument& doc) const;
   bool fromJson(JsonVariantConst doc);
 

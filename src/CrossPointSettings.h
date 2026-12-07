@@ -368,11 +368,12 @@ class CrossPointSettings : public PersistableStore<CrossPointSettings> {
   uint8_t pwrBtnFootnoteBack = 1;
   // Use book's embedded CSS styles for EPUB rendering (1 = enabled, 0 = disabled)
   uint8_t embeddedStyle = 1;
-  // Custom reader font path (empty means use default Pretendard 10pt font)
-  char customFontPath[64] = "";
+  // Custom reader font path (empty means use default Pretendard 10pt font).
+  // 96 bytes hold /.config/crosspoint/fonts/<Family>/<Family>_NN.epdfont for family names up to 28 bytes.
+  char customFontPath[96] = "";
   // UI "system font" path loaded from SD card (empty means Pretendard only).
   // Used as a glyph-level fallback for the UI font so titles/menus can show Hanja/Kana.
-  char systemFontPath[64] = "";
+  char systemFontPath[96] = "";
   // Character-level line wrapping for Korean text (breaks at any character, not just spaces)
   uint8_t characterWrap = 1;
   // Focus Reading - emphasizes the first part of words with bold (English-only in KO build)
@@ -508,7 +509,7 @@ class CrossPointSettings : public PersistableStore<CrossPointSettings> {
   // Unlocked for the same reason as statusBarSpec(); see the note above.
   ReaderRenderSpec readerRenderSpec(uint16_t viewportWidth, uint16_t viewportHeight) const;
 
-  static const char* getFilePath() { return "/.crosspoint/settings.json"; }
+  static const char* getFilePath() { return "/.config/crosspoint/settings.json"; }
   void toJson(JsonDocument& doc) const;
   bool fromJson(JsonVariantConst doc);
 

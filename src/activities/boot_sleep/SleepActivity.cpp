@@ -1072,7 +1072,7 @@ void SleepActivity::renderCoverSleepScreen() const {
   // Check if the current book is XTC or a reflowable book (EPUB/TXT/MD)
   if (FsHelpers::hasXtcExtension(APP_STATE.openEpubPath)) {
     // Handle XTC file
-    Xtc lastXtc(APP_STATE.openEpubPath, "/.crosspoint");
+    Xtc lastXtc(APP_STATE.openEpubPath, "/.config/crosspoint");
     if (!lastXtc.load()) {
       LOG_ERR("SLP", "Failed to load last XTC");
       return (this->*renderNoCoverSleepScreen)();
@@ -1086,7 +1086,7 @@ void SleepActivity::renderCoverSleepScreen() const {
     coverBmpPath = lastXtc.getCoverBmpPath();
   } else if (FsHelpers::hasTxtExtension(APP_STATE.openEpubPath)) {
     // TXT: an image next to the file (same name, or cover.*)
-    Txt lastTxt(APP_STATE.openEpubPath, "/.crosspoint");
+    Txt lastTxt(APP_STATE.openEpubPath, "/.config/crosspoint");
     if (!lastTxt.generateCoverBmp()) {
       LOG_DBG("SLP", "No cover image found for TXT file");
       return (this->*renderNoCoverSleepScreen)();
@@ -1095,7 +1095,7 @@ void SleepActivity::renderCoverSleepScreen() const {
   } else if (FsHelpers::hasReflowableBookExtension(APP_STATE.openEpubPath)) {
     // EPUB and Markdown go through the EPUB pipeline
     LOG_DBG("SLP", "Loading epub for cover: %s (free heap: %d)", APP_STATE.openEpubPath.c_str(), ESP.getFreeHeap());
-    Epub lastEpub(APP_STATE.openEpubPath, "/.crosspoint");
+    Epub lastEpub(APP_STATE.openEpubPath, "/.config/crosspoint");
     // Skip loading css since we only need metadata here
     if (!lastEpub.load(true, true)) {
       LOG_ERR("SLP", "Failed to load last book");

@@ -6,8 +6,8 @@
 #include <cstring>
 
 namespace {
-constexpr char SLEEP_SELECTION_FILE[] = "/.crosspoint/sleep_selection.txt";
-constexpr char CROSSPOINT_DIR[] = "/.crosspoint";
+constexpr char SLEEP_SELECTION_FILE[] = "/.config/crosspoint/sleep_selection.txt";
+constexpr char CROSSPOINT_DIR[] = "/.config/crosspoint";
 constexpr size_t MAX_LINE_BYTES = 256;  // SD path max is well below this
 }  // namespace
 
