@@ -1,0 +1,28 @@
+Subject: [PATCH] BleKeyboardHost: offer LE Secure Connections when pairing
+
+The host sent sc=0 in its pairing request. Keyboards built for Secure
+Connections only (for example ZMK with CONFIG_BT_SMP_SC_PAIR_ONLY=y) reject
+that request with SMP error 0x03, seen in the log as err=1283. Setting sc=1
+only offers Secure Connections; NimBLE still falls back to legacy pairing
+for peers that do not support it. MITM stays off by default.
+
+Drop this patch when the pinned SDK sends sc=1.
+
+The build applies this to the freeink-sdk working tree. Before moving the
+submodule, run: git -C freeink-sdk checkout -- libs/network/BleKeyboardHost
+
+--- a/libs/network/BleKeyboardHost/src/BleKeyboardHost.cpp
++++ b/libs/network/BleKeyboardHost/src/BleKeyboardHost.cpp
+@@ -555,8 +555,10 @@ bool BleKeyboardHost::begin(const char* hostName) {
+   // Bonding for HID remotes. Default to Just Works because page-turners commonly
+   // have no input/display capability; mandatory MITM makes those devices reject
+   // pairing. Firmware that specifically needs host-display keyboard pairing can
+-  // opt in with FREEINK_BLE_HID_REQUIRE_MITM=1.
+-  NimBLEDevice::setSecurityAuth(/*bonding=*/true, /*mitm=*/FREEINK_BLE_HID_REQUIRE_MITM, /*sc=*/false);
++  // opt in with FREEINK_BLE_HID_REQUIRE_MITM=1. Offer Secure Connections so
++  // keyboards that refuse legacy pairing can bond; legacy-only peers still fall
++  // back to legacy pairing.
++  NimBLEDevice::setSecurityAuth(/*bonding=*/true, /*mitm=*/FREEINK_BLE_HID_REQUIRE_MITM, /*sc=*/true);
+   NimBLEDevice::setSecurityIOCap(BLE_HS_IO_DISPLAY_ONLY);
+   NimBLEDevice::setSecurityPasskey(123456);
+   NimBLEDevice::setSecurityInitKey(BLE_SM_PAIR_KEY_DIST_ENC);
