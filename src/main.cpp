@@ -30,6 +30,7 @@
 #include <cstdarg>
 #include <cstring>
 
+#include "BluetoothDeviceList.h"
 #include "CrossPointSettings.h"
 #include "CrossPointState.h"
 #include "FontManager.h"
@@ -679,6 +680,13 @@ void setupDisplayAndFonts(bool seamless = false) {
   LOG_DBG("MAIN", "Fonts setup complete");
 }
 
+// The chosen remote was removed by the other app: forget its choice and button table too.
+void forgetUnpairedRemote() {
+  if (SETTINGS.ble.peerAddr[0] == '\0' || BluetoothDeviceList::isPaired(SETTINGS.ble.peerAddr)) return;
+  const std::string addr = SETTINGS.ble.peerAddr;
+  if (bleturner::forget(addr.c_str())) SETTINGS.saveToFile();
+}
+
 void setup() {
   BoardConfig::holdPowerRails();
 
@@ -818,7 +826,9 @@ void setup() {
   // Restore the monotonic clock floor before anything reads time() (event
   // timestamps, loan-expiry checks).
   trustedtime::init();
+  const bool bluetoothPairingsReplaced = BluetoothDeviceList::syncAtBoot();
   bleturner::begin(pageturner::host, SETTINGS.ble);
+  if (bluetoothPairingsReplaced) forgetUnpairedRemote();
 
   // Brightness and warmth are always restored. A normal wake starts with the
   // light off unless Restore Light on Wake is enabled; silent maintenance

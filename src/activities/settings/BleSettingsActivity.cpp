@@ -7,6 +7,7 @@
 #include <cstring>
 #include <iterator>
 
+#include "BluetoothDeviceList.h"
 #include "CrossPointSettings.h"
 #include "I18nKeys.h"
 #include "MappedInputManager.h"
@@ -49,10 +50,13 @@ void BleSettingsActivity::loop() {
     clearMapping(nav.selected);
   }
   UiListActivity::loop();
+  // A remote being paired that links becomes the chosen one: saved on every pass, before a Back stops the radio.
+  if (SETTINGS.ble.enabled && bleturner::service()) {
+    SETTINGS.saveToFile();
+    BluetoothDeviceList::save();
+  }
   if (millis() - lastPollMs < 250) return;
   lastPollMs = millis();
-  // A remote being paired that links becomes the chosen one: save it.
-  if (SETTINGS.ble.enabled && bleturner::service()) SETTINGS.saveToFile();
   if (learnAction != bleturner::Action::None) stepLearning();
   if (signature() == shownSignature) return;  // an e-ink repaint only when something changed
   refresh();
@@ -247,6 +251,8 @@ void BleSettingsActivity::activateIndex(const int index) {
     case View::Paired: {
       const std::string addr = bleturner::bond(static_cast<uint8_t>(code)).addr;
       if (bleturner::forget(addr.c_str())) SETTINGS.saveToFile();
+      // The SDK's pairing list changed even when the Config did not.
+      BluetoothDeviceList::save();
       break;
     }
     case View::Mapping:

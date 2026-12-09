@@ -811,10 +811,11 @@ of these sidecars but preserves the independent `My Clippings.txt` export.
 
 ## Shared Wi-Fi list (`/.config/wifi.json`)
 
-Written by `src/WifiCredentialStore.cpp`. This is the one settings file outside
-`/.config/crosspoint/` because the MicroSlate dual-boot app reads and writes the
-same list; the two apps never run at the same time. Anything that writes this
-file must follow the rules below, or CrossPoint drops the entry on its next load.
+Written by `src/WifiCredentialStore.cpp`. This is one of the two settings files
+outside `/.config/crosspoint/` (with `bluetooth.json` below) because the
+MicroSlate dual-boot app reads and writes the same list; the two apps never run
+at the same time. Anything that writes this file must follow the rules below, or
+CrossPoint drops the entry on its next load.
 
 ```json
 {
@@ -853,3 +854,54 @@ file must follow the rules below, or CrossPoint drops the entry on its next load
   been saved. Saves use the store's usual `wifi.json.tmp` write followed by a
   replace; a power cut between the delete of the old `wifi.json` and the rename
   of `.tmp` leaves only the complete `.tmp`, which the next load does not read.
+
+## Shared Bluetooth list (`/.config/bluetooth.json`)
+
+Written by `src/BluetoothDeviceSync.cpp`. Like `wifi.json`, it lives outside
+`/.config/crosspoint/` because the MicroSlate dual-boot app keeps the same list
+of paired Bluetooth devices. The file carries which devices each app lists and
+reconnects to, with their names. The pairing keys are not in it: each app's
+NimBLE keeps them in the `nimble_bond` NVS namespace, and a key made by one app
+is usable by the other only when both apps' NimBLE versions store it in the same
+record layout. The current MicroSlate build (ESP-IDF 4.4 NimBLE) does not, so a
+device paired in one app may not connect in the other until it is forgotten and
+paired again there, which removes the pairing from the first app.
+
+```json
+{
+  "devices": [
+    { "addr": "c4:82:30:a6:95:16", "name": "BBQ10 BLE", "addrType": 1 }
+  ]
+}
+```
+
+- `addr` is the peer's address as NimBLE prints it (`aa:bb:cc:dd:ee:ff`,
+  compared case-insensitively). `addrType` is the BLE address type (0 public,
+  1 random; values up to 3 are accepted). `name` is the advertised name, at
+  most 31 bytes, cut at a character boundary.
+- At most 4 entries (`BleKeyboardHost::kMaxBonds`). Further entries, entries
+  with a malformed address, a missing or out-of-range `addrType`, and repeated
+  addresses are skipped on load.
+- Boot (`BluetoothDeviceList::syncAtBoot()`, before the radio starts): on the
+  first boot of a build that knows this file, the pairings this app already
+  holds are appended to the file's list (file first) and the merge is
+  remembered in the `cp-bt` NVS namespace. On later boots a file whose
+  addresses differ from the stored pairings replaces them (the other app added
+  or removed a device); a chosen remote that is no longer listed is dropped
+  with its button table. A missing file is rewritten from the stored pairings;
+  an unreadable one is left alone and logged. Until both apps have made their
+  one merge, a device forgotten in one of them can be re-added by the other's
+  merge.
+- Saved after a remote is paired or forgotten on the Bluetooth settings screen,
+  from the SDK's pairing list (`freeink-hid` NVS namespace); the screen checks
+  for a new link on every pass, so leaving it right after the link still saves.
+  A name the SDK learns later reaches the file on the next save only.
+  Forgetting a device deletes its NimBLE bond, so the other app cannot
+  reconnect to it either.
+- The whole document is rewritten on save; unknown fields are not preserved.
+  Saves go through `bluetooth.json.tmp` and a replace, like the other stores,
+  and a `.tmp` left by a power cut is not read. A save that fails (card asleep
+  or removed) is not retried by CrossPoint (MicroSlate retries its own write):
+  the next boot takes the file's list, so a remote paired then disappears from
+  the list (its bond stays) and one forgotten then returns without a bond and
+  must be forgotten again.

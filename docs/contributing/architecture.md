@@ -143,6 +143,7 @@ Typical persisted areas on SD:
 
 ```text
 /.config/wifi.json        (saved Wi-Fi networks; outside the app folder so the MicroSlate dual-boot app can read the same list)
+/.config/bluetooth.json   (paired Bluetooth devices; shared with MicroSlate the same way)
 /.config/crosspoint/
   epub_<hash>/
     book.bin
