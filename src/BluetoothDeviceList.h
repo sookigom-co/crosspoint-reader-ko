@@ -28,8 +28,6 @@ bool fromJson(JsonVariantConst doc, List& list);
 int indexOf(const List& list, const char* addr);
 // Same addresses and address types in the same order; names are not compared.
 bool sameAddresses(const List& a, const List& b);
-// Appends the devices of `from` that `into` lacks while there is room; true when any was added.
-bool addMissing(List& into, const List& from);
 
 // Before the radio starts: takes the file's devices when the other app changed them; true when replaced.
 bool syncAtBoot();

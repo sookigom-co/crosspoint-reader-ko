@@ -1,7 +1,6 @@
 #include "WifiCredentialStore.h"
 
 #include <CredentialIntegrity.h>
-#include <HalStorage.h>
 #include <Logging.h>
 #include <ObfuscationUtils.h>
 
@@ -24,69 +23,6 @@ void WifiCredentialStore::toJson(JsonDocument& doc) const {
   }
 }
 
-bool WifiCredentialStore::parseCredential(JsonObjectConst obj, WifiCredential& cred, bool& needsResave) {
-  cred.ssid = obj["ssid"] | "";
-
-  const JsonVariantConst passwordLength = obj["password_len"];
-  const bool hasPasswordLength = !passwordLength.isNull();
-  size_t expectedLength = 0;
-  if (hasPasswordLength) {
-    if (!passwordLength.is<size_t>()) {
-      LOG_ERR("WCS", "Discarding corrupted password for %s (invalid length)", cred.ssid.c_str());
-      needsResave = true;
-      return false;
-    }
-    expectedLength = passwordLength.as<size_t>();
-    if (expectedLength > MAX_PASSWORD_LENGTH) {
-      LOG_ERR("WCS", "Discarding oversized password for %s (%zu bytes)", cred.ssid.c_str(), expectedLength);
-      needsResave = true;
-      return false;
-    }
-  }
-
-  bool passwordValid = false;
-  cred.password = extractPassword(obj, needsResave, MAX_PASSWORD_LENGTH, passwordValid);
-  if (!passwordValid) {
-    LOG_ERR("WCS", "Discarding oversized password for %s", cred.ssid.c_str());
-    needsResave = true;
-    return false;
-  }
-
-  bool integrityValid = true;
-  if (hasPasswordLength) {
-    if (cred.password.size() != expectedLength) {
-      LOG_ERR("WCS", "Discarding corrupted password for %s (expected %zu bytes, decoded %zu)", cred.ssid.c_str(),
-              expectedLength, cred.password.size());
-      integrityValid = false;
-    }
-  } else {
-    // Upgrade existing JSON after it has loaded successfully.
-    needsResave = true;
-  }
-
-  const JsonVariantConst checksum = obj["password_crc32"];
-  if (checksum.is<uint32_t>()) {
-    const uint32_t expectedCrc32 = checksum.as<uint32_t>();
-    if (credential_integrity::crc32(cred.password) != expectedCrc32) {
-      LOG_ERR("WCS", "Discarding corrupted password for %s (checksum mismatch)", cred.ssid.c_str());
-      integrityValid = false;
-    }
-  } else if (checksum.isNull()) {
-    // password_crc32 was added after password_len; accept and upgrade files
-    // written by older firmware.
-    needsResave = true;
-  } else {
-    LOG_ERR("WCS", "Discarding corrupted password for %s (invalid checksum)", cred.ssid.c_str());
-    integrityValid = false;
-  }
-
-  if (!integrityValid) {
-    needsResave = true;
-    return false;
-  }
-  return true;
-}
-
 bool WifiCredentialStore::fromJson(JsonVariantConst doc) {
   std::lock_guard<std::mutex> lock(credentialMutex);
   lastConnectedSsid = doc["lastConnectedSsid"] | "";
@@ -101,7 +37,65 @@ bool WifiCredentialStore::fromJson(JsonVariantConst doc) {
   for (JsonObjectConst obj : arr) {
     if (credentials.size() >= MAX_NETWORKS) break;
     WifiCredential cred;
-    if (!parseCredential(obj, cred, needsResave)) continue;
+    cred.ssid = obj["ssid"] | "";
+
+    const JsonVariantConst passwordLength = obj["password_len"];
+    const bool hasPasswordLength = !passwordLength.isNull();
+    size_t expectedLength = 0;
+    if (hasPasswordLength) {
+      if (!passwordLength.is<size_t>()) {
+        LOG_ERR("WCS", "Discarding corrupted password for %s (invalid length)", cred.ssid.c_str());
+        needsResave = true;
+        continue;
+      }
+      expectedLength = passwordLength.as<size_t>();
+      if (expectedLength > MAX_PASSWORD_LENGTH) {
+        LOG_ERR("WCS", "Discarding oversized password for %s (%zu bytes)", cred.ssid.c_str(), expectedLength);
+        needsResave = true;
+        continue;
+      }
+    }
+
+    bool passwordValid = false;
+    cred.password = extractPassword(obj, needsResave, MAX_PASSWORD_LENGTH, passwordValid);
+    if (!passwordValid) {
+      LOG_ERR("WCS", "Discarding oversized password for %s", cred.ssid.c_str());
+      needsResave = true;
+      continue;
+    }
+
+    bool integrityValid = true;
+    if (hasPasswordLength) {
+      if (cred.password.size() != expectedLength) {
+        LOG_ERR("WCS", "Discarding corrupted password for %s (expected %zu bytes, decoded %zu)", cred.ssid.c_str(),
+                expectedLength, cred.password.size());
+        integrityValid = false;
+      }
+    } else {
+      // Upgrade existing JSON after it has loaded successfully.
+      needsResave = true;
+    }
+
+    const JsonVariantConst checksum = obj["password_crc32"];
+    if (checksum.is<uint32_t>()) {
+      const uint32_t expectedCrc32 = checksum.as<uint32_t>();
+      if (credential_integrity::crc32(cred.password) != expectedCrc32) {
+        LOG_ERR("WCS", "Discarding corrupted password for %s (checksum mismatch)", cred.ssid.c_str());
+        integrityValid = false;
+      }
+    } else if (checksum.isNull()) {
+      // password_crc32 was added after password_len; accept and upgrade files
+      // written by older firmware.
+      needsResave = true;
+    } else {
+      LOG_ERR("WCS", "Discarding corrupted password for %s (invalid checksum)", cred.ssid.c_str());
+      integrityValid = false;
+    }
+
+    if (!integrityValid) {
+      needsResave = true;
+      continue;
+    }
     credentials.push_back(cred);
   }
 
@@ -113,44 +107,6 @@ bool WifiCredentialStore::fromJson(JsonVariantConst doc) {
   }
 
   return true;
-}
-
-bool WifiCredentialStore::importLegacyFile(const char* path) {
-  JsonDocument doc;
-  if (!readDocFromFile(path, doc)) {
-    LOG_ERR("WCS", "%s unreadable, left in place", path);
-    return false;
-  }
-
-  bool changed = false;
-  size_t dropped = 0;
-  {
-    std::lock_guard<std::mutex> lock(credentialMutex);
-    if (lastConnectedSsid.empty()) {
-      lastConnectedSsid = doc["lastConnectedSsid"] | "";
-      changed = !lastConnectedSsid.empty();
-    }
-    bool ignoredResave = false;
-    credentials.reserve(MAX_NETWORKS);
-    for (JsonObjectConst obj : doc["credentials"].as<JsonArrayConst>()) {
-      WifiCredential cred;
-      if (!parseCredential(obj, cred, ignoredResave)) continue;
-      const bool known = find_if(credentials.begin(), credentials.end(),
-                                 [&cred](const WifiCredential& c) { return c.ssid == cred.ssid; }) != credentials.end();
-      if (known) continue;
-      if (credentials.size() >= MAX_NETWORKS) {
-        dropped++;
-        continue;
-      }
-      credentials.push_back(std::move(cred));
-      changed = true;
-    }
-  }
-  if (dropped > 0)
-    LOG_ERR("WCS", "%zu networks from %s dropped: the list already holds %zu", dropped, path, MAX_NETWORKS);
-  if (changed && !saveToFile()) return false;
-  LOG_INF("WCS", "Imported %s", path);
-  return Storage.remove(path);
 }
 
 bool WifiCredentialStore::addCredential(const std::string& ssid, const std::string& password) {

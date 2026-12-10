@@ -96,8 +96,8 @@ Hidden dotfiles are omitted unless the device setting `showHiddenFiles` is
 enabled. `System Volume Information` and `XTCache` are always hidden/protected.
 
 The saved-credential stores (`/.config/wifi.json`, `/.config/crosspoint/opds.json`,
-`/.config/crosspoint/koreader.json`, the `/.config/crosspoint/wifi.json` that the
-first-boot move passes through, and the old `/.crosspoint/` locations) can never
+`/.config/crosspoint/koreader.json`, `/.config/crosspoint/wifi.json`, and the old
+`/.crosspoint/` locations, which may remain on a card from an older build) can never
 be downloaded, uploaded, renamed, moved, deleted or written by a plugin over the
 network, however the path is spelled. WebDAV applies the same check.
 

@@ -1,7 +1,6 @@
 #include "RecentBooksStore.h"
 
 #include <HalStorage.h>
-#include <LegacyConfigPath.h>
 #include <Logging.h>
 
 #include <algorithm>
@@ -23,7 +22,6 @@ bool RecentBooksStore::fromJson(JsonVariantConst doc) {
   recentBooks.clear();
   JsonArrayConst arr = doc["books"].as<JsonArrayConst>();
   recentBooks.reserve(std::min(arr.size(), static_cast<size_t>(MAX_RECENT_BOOKS)));
-  bool needsResave = false;
   for (JsonObjectConst obj : arr) {
     if (getCount() >= MAX_RECENT_BOOKS) break;
     RecentBook book;
@@ -31,11 +29,8 @@ bool RecentBooksStore::fromJson(JsonVariantConst doc) {
     book.title = obj["title"] | "";
     book.author = obj["author"] | "";
     book.coverBmpPath = obj["coverBmpPath"] | "";
-    // Thumbnails cached before the /.config layout moved along with their folder.
-    if (legacy_config_path::rewrite(book.coverBmpPath)) needsResave = true;
     recentBooks.push_back(book);
   }
-  if (needsResave) requestResave();
 
   LOG_DBG("RBS", "Recent books loaded from file (%d entries)", getCount());
   return true;

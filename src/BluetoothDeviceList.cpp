@@ -75,14 +75,4 @@ bool sameAddresses(const List& a, const List& b) {
   return true;
 }
 
-bool addMissing(List& into, const List& from) {
-  bool added = false;
-  for (uint8_t i = 0; i < from.count && into.count < MAX_DEVICES; i++) {
-    if (indexOf(into, from.devices[i].addr) >= 0) continue;
-    into.devices[into.count++] = from.devices[i];
-    added = true;
-  }
-  return added;
-}
-
 }  // namespace BluetoothDeviceList

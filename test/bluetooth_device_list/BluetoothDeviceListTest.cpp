@@ -89,24 +89,6 @@ TEST(BluetoothDeviceList, LongNameIsCutAtCharacterBoundary) {
   EXPECT_STREQ(list.devices[0].name, "가나다라마바사아자차");
 }
 
-TEST(BluetoothDeviceList, AddMissingKeepsOrderAndLimit) {
-  List into;
-  into.devices[0] = device("AA:BB:CC:DD:EE:01", "a", 0);
-  into.devices[1] = device("AA:BB:CC:DD:EE:02", "b", 0);
-  into.devices[2] = device("AA:BB:CC:DD:EE:03", "c", 0);
-  into.count = 3;
-  List from;
-  from.devices[0] = device("aa:bb:cc:dd:ee:02", "b again", 0);
-  from.devices[1] = device("AA:BB:CC:DD:EE:04", "d", 1);
-  from.devices[2] = device("AA:BB:CC:DD:EE:05", "e", 0);
-  from.count = 3;
-  EXPECT_TRUE(BluetoothDeviceList::addMissing(into, from));
-  ASSERT_EQ(into.count, 4);
-  EXPECT_STREQ(into.devices[1].name, "b");
-  EXPECT_STREQ(into.devices[3].name, "d");
-  EXPECT_FALSE(BluetoothDeviceList::addMissing(into, from));
-}
-
 TEST(BluetoothDeviceList, SameAddressesIgnoresNamesAndCase) {
   List a;
   a.devices[0] = device("AA:BB:CC:DD:EE:01", "a", 0);

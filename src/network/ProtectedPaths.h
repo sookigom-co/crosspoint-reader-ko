@@ -10,10 +10,9 @@
 // manifest may read or write: their passwords are obfuscated with a device
 // key, so the files must stay on the device. Mirrors the getFilePath() of
 // WifiCredentialStore, OpdsServerStore and KOReaderCredentialStore. The old
-// /.crosspoint spellings stay listed because that folder can remain on a card
-// next to the new one, and wifi.json passes through /.config/crosspoint during
-// the first-boot move. Prefix match, so the stores' temp/backup siblings are
-// covered too.
+// /.crosspoint spellings and /.config/crosspoint/wifi.json stay listed because
+// an earlier build can have left them on a card. Prefix match, so the stores'
+// temp/backup siblings are covered too.
 namespace protectedpaths {
 
 inline constexpr const char* SENSITIVE_FILES[] = {"/.config/wifi.json",

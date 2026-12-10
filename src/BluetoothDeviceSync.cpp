@@ -16,9 +16,6 @@ namespace {
 
 // The SDK's record of its pairings, read by BleKeyboardHost::begin() (loadBonds/persistBonds).
 constexpr const char* SDK_NAMESPACE = "freeink-hid";
-// Set once the pairings made before the shared file existed have been merged into it.
-constexpr const char* APP_NAMESPACE = "cp-bt";
-constexpr const char* MERGED_KEY = "merged";
 
 // The SDK's blob is read and written as Device records, so the two layouts must match.
 using SdkPairing = freeink::PairedHidDevice;
@@ -79,39 +76,21 @@ bool writeFile(const List& list) {
   return PersistableStoreBase::writeDocToFile(FILE_PATH, doc);
 }
 
-bool mergedBefore() {
-  Preferences prefs;
-  if (!prefs.begin(APP_NAMESPACE, true)) return false;
-  const bool merged = prefs.getBool(MERGED_KEY, false);
-  prefs.end();
-  return merged;
-}
-
-void markMerged() {
-  Preferences prefs;
-  if (!prefs.begin(APP_NAMESPACE, false)) return;
-  prefs.putBool(MERGED_KEY, true);
-  prefs.end();
-}
-
 }  // namespace
 
 bool syncAtBoot() {
   List pairings;
-  if (!readPairings(pairings)) LOG_ERR("BT", "Stored pairings unreadable; %s decides", FILE_PATH);
+  const bool pairingsRead = readPairings(pairings);
+  if (!pairingsRead) LOG_ERR("BT", "Stored pairings unreadable; %s decides", FILE_PATH);
   List file;
   const FileState state = readFile(file);
   if (state == FileState::Unreadable) {
     LOG_ERR("BT", "%s unreadable; pairings left as they are", FILE_PATH);
     return false;
   }
-  if (!mergedBefore()) {
-    // The file's devices come first; ours fill the remaining slots.
-    const bool added = addMissing(file, pairings);
-    if ((added || state == FileState::Missing) && !writeFile(file)) return false;
-    markMerged();
-  } else if (state == FileState::Missing) {
-    writeFile(pairings);
+  if (state == FileState::Missing) {
+    // An empty list from a failed read would make the next boot forget every pairing.
+    if (pairingsRead) writeFile(pairings);
     return false;
   }
   if (sameAddresses(file, pairings)) return false;

@@ -847,13 +847,12 @@ CrossPoint drops the entry on its next load.
 - CrossPoint rewrites the whole document from its in-memory list when it saves:
   fields it does not know are not preserved, entries are written in load order,
   and new networks are appended.
-- First boot on the `/.config` layout: `/.crosspoint/wifi.json` moves with the
-  folder to `/.config/crosspoint/wifi.json` and is then merged into this file
-  (networks whose SSID is already listed are skipped, `lastConnectedSsid` is
-  kept when already set); the old file is deleted only after the merged list has
-  been saved. Saves use the store's usual `wifi.json.tmp` write followed by a
-  replace; a power cut between the delete of the old `wifi.json` and the rename
-  of `.tmp` leaves only the complete `.tmp`, which the next load does not read.
+- Older `wifi.json` files (`/.crosspoint/wifi.json`, `/.config/crosspoint/wifi.json`)
+  are not read or imported. This build is installed with a full flash and with
+  `/.config`, `/.crosspoint` and `/microslate` deleted from the SD card, so the
+  file does not exist until the first save. Saves use the store's usual
+  `wifi.json.tmp` write followed by a replace; a `.tmp` left by a power cut is
+  not read.
 
 ## Shared Bluetooth list (`/.config/bluetooth.json`)
 
@@ -882,16 +881,18 @@ paired again there, which removes the pairing from the first app.
 - At most 4 entries (`BleKeyboardHost::kMaxBonds`). Further entries, entries
   with a malformed address, a missing or out-of-range `addrType`, and repeated
   addresses are skipped on load.
-- Boot (`BluetoothDeviceList::syncAtBoot()`, before the radio starts): on the
-  first boot of a build that knows this file, the pairings this app already
-  holds are appended to the file's list (file first) and the merge is
-  remembered in the `cp-bt` NVS namespace. On later boots a file whose
-  addresses differ from the stored pairings replaces them (the other app added
-  or removed a device); a chosen remote that is no longer listed is dropped
-  with its button table. A missing file is rewritten from the stored pairings;
-  an unreadable one is left alone and logged. Until both apps have made their
-  one merge, a device forgotten in one of them can be re-added by the other's
-  merge.
+- Boot (`BluetoothDeviceList::syncAtBoot()`, before the radio starts):
+  1. When the file cannot be read, or there is no card, nothing changes and
+     the failure is logged.
+  2. When the file is missing, it is written from the stored pairings. When the
+     stored pairings cannot be read, the file is not written.
+  3. When the file's addresses differ from the stored pairings, the file's list
+     replaces them (the other app added or removed a device); a chosen remote
+     that is no longer listed is dropped with its button table. When the stored
+     pairings cannot be read, the file's list is used.
+- Nothing is merged on the first boot. This build is installed with a full
+  flash (which erases the stored pairings) and with `/.config`, `/.crosspoint`
+  and `/microslate` deleted from the SD card, so the device list starts empty.
 - Saved after a remote is paired or forgotten on the Bluetooth settings screen,
   from the SDK's pairing list (`freeink-hid` NVS namespace); the screen checks
   for a new link on every pass, so leaving it right after the link still saves.
