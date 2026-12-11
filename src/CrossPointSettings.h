@@ -430,8 +430,7 @@ class CrossPointSettings : public PersistableStore<CrossPointSettings> {
     SLIDE_SWITCH_TOUCH_CONTROLS = 2,
   };
   uint8_t slideSwitchAction = SLIDE_SWITCH_FRONTLIGHT;
-  // Language setting (Language enum index). Persisted as an ISO code string, so the index is only
-  // a runtime handle; the KO build's I18n ctor defaults to Language::KOREAN when nothing is stored.
+  // Language enum index, saved as a code string; setup() seeds Korean before the load.
   uint8_t language = 0;
   // Keyboard layouts the user can reach, using keyboard_layouts::ALL table bits.
   // 0 means "not configured", resolved to the UI language's layout plus English.

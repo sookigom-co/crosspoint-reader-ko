@@ -794,6 +794,8 @@ void setup() {
   if (gpio.hasTouch()) {
     SETTINGS.readerMenuStyle = CrossPointSettings::READER_MENU_TOOLBAR;
   }
+  // Seeded the same way: with no language in settings.json, this build starts in Korean.
+  SETTINGS.language = static_cast<uint8_t>(Language::KOREAN);
   SETTINGS.loadFromFile();
   // Push the saved timezone's POSIX rule into the clock (migrating the legacy
   // UTC-offset setting on first boot after the update).
