@@ -4,6 +4,7 @@
 
 #include <optional>
 #include <string>
+#include <string_view>
 #include <vector>
 
 struct WifiCredential {
@@ -35,7 +36,6 @@ class WifiCredentialStore : public PersistableStore<WifiCredentialStore> {
   mutable std::mutex credentialMutex;
 
   static constexpr size_t MAX_NETWORKS = 8;
-  static constexpr size_t MAX_PASSWORD_LENGTH = 64;
 
   // Private constructor for singleton
   WifiCredentialStore() = default;
@@ -43,6 +43,16 @@ class WifiCredentialStore : public PersistableStore<WifiCredentialStore> {
   friend class PersistableStore<WifiCredentialStore>;
 
  public:
+  // Wi-Fi byte limits; MicroSlate drops longer entries from the shared wifi.json.
+  static constexpr size_t MAX_SSID_LENGTH = 32;
+  static constexpr size_t MAX_PASSWORD_LENGTH = 64;
+  static constexpr bool isValidSsid(const std::string_view ssid) {
+    return !ssid.empty() && ssid.size() <= MAX_SSID_LENGTH;
+  }
+  static constexpr bool isValidPassword(const std::string_view password) {
+    return password.size() <= MAX_PASSWORD_LENGTH;
+  }
+
   static const char* getFilePath() { return "/.config/wifi.json"; }
   void toJson(JsonDocument& doc) const;
   bool fromJson(JsonVariantConst doc);

@@ -839,6 +839,9 @@ CrossPoint drops the entry on its next load.
   soon as the file has been loaded; so is a plaintext `password` field, which
   the firmware has accepted since upstream #920 (for a hand-made file) but has
   never written itself.
+- `ssid` is at most 32 bytes (UTF-8 bytes, not characters). A longer entry is
+  discarded and the file is rewritten without it; it does not count toward the
+  8-entry limit below.
 - An open network is stored as `"password_obf": ""`, `"password_len": 0`,
   `"password_crc32": 0`.
 - At most 8 entries are read; entries beyond the eighth are ignored on load and

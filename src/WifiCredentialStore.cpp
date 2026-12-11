@@ -5,6 +5,7 @@
 #include <ObfuscationUtils.h>
 
 #include <algorithm>
+#include <cstring>
 
 void WifiCredentialStore::toJson(JsonDocument& doc) const {
   std::lock_guard<std::mutex> lock(credentialMutex);
@@ -36,8 +37,15 @@ bool WifiCredentialStore::fromJson(JsonVariantConst doc) {
 
   for (JsonObjectConst obj : arr) {
     if (credentials.size() >= MAX_NETWORKS) break;
+    const char* ssid = obj["ssid"] | "";
+    const size_t ssidLength = strlen(ssid);
+    if (ssidLength > MAX_SSID_LENGTH) {
+      LOG_ERR("WCS", "Discarding oversized SSID (%zu bytes)", ssidLength);
+      needsResave = true;
+      continue;
+    }
     WifiCredential cred;
-    cred.ssid = obj["ssid"] | "";
+    cred.ssid.assign(ssid, ssidLength);
 
     const JsonVariantConst passwordLength = obj["password_len"];
     const bool hasPasswordLength = !passwordLength.isNull();
@@ -110,6 +118,10 @@ bool WifiCredentialStore::fromJson(JsonVariantConst doc) {
 }
 
 bool WifiCredentialStore::addCredential(const std::string& ssid, const std::string& password) {
+  if (!isValidSsid(ssid) || !isValidPassword(password)) {
+    LOG_ERR("WCS", "Rejected credential (SSID %zu bytes, password %zu bytes)", ssid.size(), password.size());
+    return false;
+  }
   {
     std::lock_guard<std::mutex> lock(credentialMutex);
 

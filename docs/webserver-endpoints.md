@@ -439,6 +439,11 @@ curl -X POST \
   http://crosspoint.local/api/wifi
 ```
 
+Limits are in UTF-8 bytes, not characters: `ssid` 1-32 bytes, `password`
+0-64 bytes. A request over a limit fails with `400` "SSID is too long (max 32
+bytes)" or "Password is too long (max 64 bytes)" and changes nothing. An empty
+`ssid` fails with `400` "SSID is required".
+
 ### `POST /api/wifi/delete`
 
 Deletes a saved Wi-Fi network by index.

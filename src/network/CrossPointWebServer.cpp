@@ -1813,11 +1813,21 @@ void CrossPointWebServer::handlePostWifiNetwork() {
     server->send(400, "text/plain", "SSID is required");
     return;
   }
+  static_assert(WifiCredentialStore::MAX_SSID_LENGTH == 32, "update the SSID error text");
+  if (!WifiCredentialStore::isValidSsid(ssid)) {
+    server->send(400, "text/plain", "SSID is too long (max 32 bytes)");
+    return;
+  }
 
   // The password field is optional in the JSON payload. When absent (vs. present but empty),
   // preserve the existing password for updates. Empty passwords are valid for open networks.
   bool hasPasswordField = doc["password"].is<const char*>() || doc["password"].is<std::string>();
   std::string password = doc["password"] | std::string("");
+  static_assert(WifiCredentialStore::MAX_PASSWORD_LENGTH == 64, "update the password error text");
+  if (!WifiCredentialStore::isValidPassword(password)) {
+    server->send(400, "text/plain", "Password is too long (max 64 bytes)");
+    return;
+  }
 
   if (doc["index"].is<int>()) {
     int idx = doc["index"].as<int>();

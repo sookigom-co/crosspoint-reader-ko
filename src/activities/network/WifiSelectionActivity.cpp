@@ -347,18 +347,18 @@ void WifiSelectionActivity::promptPasswordEntry() {
   // Show password entry
   state = WifiSelectionState::PASSWORD_ENTRY;
   // Don't allow screen updates while changing activity
-  startActivityForResult(std::make_unique<KeyboardEntryActivity>(renderer, mappedInput, tr(STR_ENTER_WIFI_PASSWORD),
-                                                                 "",  // No initial text
-                                                                 64,  // Max password length
-                                                                 InputType::Text),
-                         [this](const ActivityResult& result) {
-                           if (result.isCancelled) {
-                             state = WifiSelectionState::NETWORK_LIST;
-                           } else {
-                             enteredPassword = std::get<KeyboardResult>(result.data).text;
-                             // state will be updated in next loop iteration
-                           }
-                         });
+  startActivityForResult(
+      std::make_unique<KeyboardEntryActivity>(renderer, mappedInput, tr(STR_ENTER_WIFI_PASSWORD),
+                                              "",  // No initial text
+                                              WifiCredentialStore::MAX_PASSWORD_LENGTH, InputType::Text),
+      [this](const ActivityResult& result) {
+        if (result.isCancelled) {
+          state = WifiSelectionState::NETWORK_LIST;
+        } else {
+          enteredPassword = std::get<KeyboardResult>(result.data).text;
+          // state will be updated in next loop iteration
+        }
+      });
 }
 
 void WifiSelectionActivity::promptHiddenSsid() {
@@ -372,8 +372,7 @@ void WifiSelectionActivity::promptHiddenSsid() {
   state = WifiSelectionState::HIDDEN_SSID_ENTRY;
   startActivityForResult(std::make_unique<KeyboardEntryActivity>(renderer, mappedInput, tr(STR_ENTER_WIFI_SSID),
                                                                  "",  // No initial text
-                                                                 32,  // Max SSID length (IEEE 802.11: 32 bytes)
-                                                                 InputType::Text),
+                                                                 WifiCredentialStore::MAX_SSID_LENGTH, InputType::Text),
                          [this](const ActivityResult& result) {
                            if (result.isCancelled) {
                              state = WifiSelectionState::NETWORK_LIST;
