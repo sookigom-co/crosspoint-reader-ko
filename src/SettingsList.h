@@ -21,11 +21,17 @@
 #include "util/DictionaryRegistry.h"
 #include "util/SlideSwitch.h"
 
+inline constexpr char DICTIONARY_SETTING_KEY[] = "dictionaryName";
+
 // Build the dictionary selection setting dynamically from the folders discovered
 // under /dictionaries. "None" plus one option per dictionary; the selected folder
 // name persists in SETTINGS.dictionaryName (saved/loaded manually in
 // CrossPointSettings::toJson/fromJson — the generic loop skips dynamic entries).
 inline SettingInfo buildDictionarySetting(const std::vector<DictionaryEntry>& dictionaries) {
+  // Every listed folder name must fit the settings field whole: a name stored
+  // cut short no longer names a folder, so its dictionary is never found.
+  static_assert(sizeof(CrossPointSettings::dictionaryName) >= DictionaryRegistry::MAX_NAME_BYTES,
+                "dictionaryName must hold any folder name DictionaryRegistry lists");
   std::vector<std::string> folderNames;
   folderNames.reserve(dictionaries.size());
   std::transform(dictionaries.begin(), dictionaries.end(), std::back_inserter(folderNames),
@@ -33,7 +39,7 @@ inline SettingInfo buildDictionarySetting(const std::vector<DictionaryEntry>& di
 
   SettingInfo s;
   s.nameId = StrId::STR_DICTIONARY;
-  s.key = "dictionaryName";  // web settings API; persisted by name, not by the generic loop
+  s.key = DICTIONARY_SETTING_KEY;  // web settings API; persisted by name, not by the generic loop
   s.type = SettingType::ENUM;
   s.enumStringValues.reserve(folderNames.size() + 1);
   s.enumStringValues.push_back(I18N.get(StrId::STR_NONE_OPT));
@@ -42,9 +48,7 @@ inline SettingInfo buildDictionarySetting(const std::vector<DictionaryEntry>& di
 
   s.valueGetter = [folderNames]() -> uint8_t {
     for (size_t i = 0; i < folderNames.size(); i++) {
-      // Compare within the settings field capacity: an over-long folder name is
-      // stored truncated, and must still match its list entry.
-      if (strncmp(folderNames[i].c_str(), SETTINGS.dictionaryName, sizeof(SETTINGS.dictionaryName) - 1) == 0) {
+      if (folderNames[i] == SETTINGS.dictionaryName) {
         return static_cast<uint8_t>(i + 1);
       }
     }
@@ -114,8 +118,9 @@ inline std::vector<ShortPowerButtonOption> shortPowerButtonOptions() {
   } else {
     options.push_back({StrId::STR_SAVE_CLIPPING, CrossPointSettings::CREATE_CLIPPING});
   }
-  // Touch boards without a home key have no button for these shortcuts.
-  if (BoardConfig::hasTouch() && !BoardConfig::hasHomeKey()) {
+  // Touch boards without a home key have no button for these shortcuts; the
+  // EEGO A4 offers them on the power button as well.
+  if (BoardConfig::hasTouch() && (!BoardConfig::hasHomeKey() || BoardConfig::isEegoA4())) {
     options.push_back({StrId::STR_BOOKMARK_OPTION, CrossPointSettings::PWR_BOOKMARK});
     options.push_back({StrId::STR_KOSYNC, CrossPointSettings::PWR_SYNC});
     options.push_back({StrId::STR_READER_MENU, CrossPointSettings::PWR_READER_MENU});
@@ -145,6 +150,32 @@ inline void setShortPowerButtonFromDisplayValue(const uint8_t displayValue) {
 inline SettingInfo buildShortPowerButtonSetting() {
   return SettingInfo::DynamicEnum(StrId::STR_SHORT_PWR_BTN, buildShortPowerButtonValues(), shortPowerButtonDisplayValue,
                                   setShortPowerButtonFromDisplayValue, "shortPwrBtn", StrId::STR_CAT_CONTROLS);
+}
+
+inline std::vector<ShortPowerButtonOption> doublePowerButtonOptions() {
+  auto options = shortPowerButtonOptions();
+  if (Frontlight.present()) options.push_back({StrId::STR_FRONTLIGHT, CrossPointSettings::PWR_FRONTLIGHT});
+  return options;
+}
+
+inline SettingInfo buildDoublePowerButtonSetting() {
+  std::vector<StrId> labels;
+  labels.reserve(CrossPointSettings::SHORT_PWRBTN_COUNT);
+  for (const auto& option : doublePowerButtonOptions()) labels.push_back(option.label);
+  return SettingInfo::DynamicEnum(
+      StrId::STR_POWER_DOUBLE_CLICK, std::move(labels),
+      []() -> uint8_t {
+        const auto options = doublePowerButtonOptions();
+        for (size_t i = 0; i < options.size(); ++i) {
+          if (options[i].value == SETTINGS.doublePwrBtn) return static_cast<uint8_t>(i);
+        }
+        return 0;
+      },
+      [](uint8_t value) {
+        const auto options = doublePowerButtonOptions();
+        SETTINGS.doublePwrBtn = value < options.size() ? options[value].value : CrossPointSettings::IGNORE;
+      },
+      "doublePwrBtn", StrId::STR_CAT_CONTROLS);
 }
 
 inline std::vector<StrId> homeThemeValues() {
@@ -182,79 +213,83 @@ void forEachBaseSetting(Fn& fn) {
   forEachBaseSetting([](void* context, SettingInfo& info) { (*static_cast<Fn*>(context))(info); }, &fn);
 }
 
-// Collects the same descriptors into an owning list for UI and web callers.
-std::vector<SettingInfo> getBaseSettingsList(size_t extraCapacity = 0);
+// Number of entries forEachBaseSetting() visits.
+size_t countBaseSettings();
+
+// True if this board hides the setting at runtime. UI-only: the probes have not
+// run at load time, so the base list keeps these keys persisted.
+inline bool isHiddenOnDevice(const SettingInfo& s) {
+  switch (s.nameId) {
+    // Focus Reading is English-only: word-prefix bolding has no meaning for Korean text.
+    // The reader also force-disables the effect for non-English content (see ReaderUtils).
+    case StrId::STR_FOCUS_READING:
+      return I18N.getLanguage() != Language::EN;
+    // Frontlit and lightless variants of a board share one binary (EEGO A4);
+    // presence is the I2C probe result from Frontlight.begin(). The slide
+    // switch's position owns its bound function (the light at boot too).
+    case StrId::STR_RESTORE_LIGHT_ON_WAKE:
+      return !Frontlight.present() || slideSwitchOwnsLight();
+    case StrId::STR_NIGHT_MODE:
+      return slideSwitchOwns(CrossPointSettings::SLIDE_SWITCH_NIGHT_MODE);
+    case StrId::STR_TOUCH_READER_CONTROLS:
+      return slideSwitchOwns(CrossPointSettings::SLIDE_SWITCH_TOUCH_CONTROLS);
+    // Tilt page turn needs an IMU with a gyroscope. A failed probe on one boot
+    // must not drop the saved value.
+    case StrId::STR_TILT_PAGE_TURN:
+      return !halTiltSensor.isAvailable();
+    // Clock settings need the RTC, as on the device (ClockSettingsActivity).
+    case StrId::STR_CLOCK:
+    case StrId::STR_CLOCK_FORMAT:
+    case StrId::STR_TIMEZONE:
+    case StrId::STR_CLOCK_DST:
+    case StrId::STR_CLOCK_IN_HEADER:
+    case StrId::STR_CLOCK_SYNCED:
+      return !halClock.isAvailable();
+    // Hidden on touch boards: the Home button actions (X4 Pro) or the short
+    // power click (other touch boards) cover these shortcuts.
+    case StrId::STR_LONG_PRESS_MENU:
+      return BoardConfig::hasTouch();
+    default:
+      return false;
+  }
+}
+
+// Visits the settings shown on this device in list order, one at a time, for
+// callers that need not hold the whole list in memory. Entries whose key
+// wants(key) rejects are skipped; wants gets nullptr for entries without a key
+// (actions). The visited entry is valid only during the callback; move from it
+// to keep it.
+//
+// The Korean build has no upstream font-family/font-size pickers: reader font
+// selection routes through the FontSelection action.
+template <typename Wants, typename Visit>
+void forEachSetting(const std::vector<DictionaryEntry>* dictionaries, Wants wants, Visit visit) {
+  bool dictionaryPending = dictionaries && !dictionaries->empty();
+  const auto visitDictionary = [&] {
+    dictionaryPending = false;
+    if (!wants(DICTIONARY_SETTING_KEY)) return;
+    SettingInfo s = buildDictionarySetting(*dictionaries);
+    visit(s);
+  };
+  auto each = [&](SettingInfo& s) {
+    if (isHiddenOnDevice(s)) return;
+    if (s.valuePtr == &CrossPointSettings::vocabularyHistoryEnabled) {
+      if (!dictionaryPending) return;
+      visitDictionary();
+    }
+    if (dictionaryPending && s.category == StrId::STR_CAT_CONTROLS) visitDictionary();
+    if (!wants(s.key)) return;
+    visit(s);
+  };
+  forEachBaseSetting(each);
+  if (dictionaryPending) visitDictionary();
+}
 
 // UI callers own the list for runtime filtering and dictionary options.
-//
-// The Korean build has no upstream font-family/font-size pickers (reader font selection routes
-// through the FontSelection action) and gates the Focus Reading toggle to English.
 inline std::vector<SettingInfo> getSettingsList(const std::vector<DictionaryEntry>* dictionaries = nullptr) {
-  auto v = getBaseSettingsList(dictionaries && !dictionaries->empty() ? 1 : 0);
-  // Focus Reading is English-only: word-prefix bolding has no meaning for Korean (or other
-  // non-space-delimited / non-Latin) text, so hide the toggle unless the UI language is English.
-  // The reader also force-disables the effect for non-English content (see ReaderUtils).
-  if (I18N.getLanguage() != Language::EN) {
-    v.erase(
-        std::remove_if(v.begin(), v.end(), [](const SettingInfo& s) { return s.nameId == StrId::STR_FOCUS_READING; }),
-        v.end());
-  }
-  // Frontlit and lightless variants of a board share one binary (EEGO A4);
-  // presence is the I2C probe result from Frontlight.begin(). UI-only: the probe
-  // has not run at load time, so the base list must keep the persisted key.
-  if (!Frontlight.present()) {
-    v.erase(std::remove_if(v.begin(), v.end(),
-                           [](const SettingInfo& s) { return s.nameId == StrId::STR_RESTORE_LIGHT_ON_WAKE; }),
-            v.end());
-  }
-  // The slide switch's position owns its bound function (the light at boot
-  // too). UI-only, so the keys stay persisted for other devices.
-  v.erase(std::remove_if(v.begin(), v.end(),
-                         [](const SettingInfo& s) {
-                           return (s.nameId == StrId::STR_RESTORE_LIGHT_ON_WAKE && slideSwitchOwnsLight()) ||
-                                  (s.nameId == StrId::STR_NIGHT_MODE &&
-                                   slideSwitchOwns(CrossPointSettings::SLIDE_SWITCH_NIGHT_MODE)) ||
-                                  (s.nameId == StrId::STR_TOUCH_READER_CONTROLS &&
-                                   slideSwitchOwns(CrossPointSettings::SLIDE_SWITCH_TOUCH_CONTROLS));
-                         }),
-          v.end());
-  // Tilt page turn needs an IMU with a gyroscope. UI-only, like the frontlight
-  // entry: a failed probe on one boot must not drop the saved value.
-  if (!halTiltSensor.isAvailable()) {
-    v.erase(
-        std::remove_if(v.begin(), v.end(), [](const SettingInfo& s) { return s.nameId == StrId::STR_TILT_PAGE_TURN; }),
-        v.end());
-  }
-  // Clock settings need the RTC, as on the device (ClockSettingsActivity).
-  if (!halClock.isAvailable()) {
-    v.erase(std::remove_if(v.begin(), v.end(),
-                           [](const SettingInfo& s) {
-                             switch (s.nameId) {
-                               case StrId::STR_CLOCK:
-                               case StrId::STR_CLOCK_FORMAT:
-                               case StrId::STR_TIMEZONE:
-                               case StrId::STR_CLOCK_DST:
-                               case StrId::STR_CLOCK_IN_HEADER:
-                               case StrId::STR_CLOCK_SYNCED:
-                                 return true;
-                               default:
-                                 return false;
-                             }
-                           }),
-            v.end());
-  }
-  // Hidden on touch boards: the Home button actions (X4 Pro) or the short
-  // power click (other touch boards) cover these shortcuts.
-  if (BoardConfig::hasTouch()) {
-    v.erase(
-        std::remove_if(v.begin(), v.end(), [](const SettingInfo& s) { return s.nameId == StrId::STR_LONG_PRESS_MENU; }),
-        v.end());
-  }
-  if (dictionaries && !dictionaries->empty()) {
-    // Insert at the end of the Reader category (just before the first Controls entry).
-    auto it =
-        std::find_if(v.begin(), v.end(), [](const SettingInfo& s) { return s.category == StrId::STR_CAT_CONTROLS; });
-    v.insert(it, buildDictionarySetting(*dictionaries));
-  }
+  std::vector<SettingInfo> v;
+  // Room for every base entry and the dictionary, so the list never reallocates.
+  v.reserve(countBaseSettings() + (dictionaries && !dictionaries->empty() ? 1 : 0));
+  forEachSetting(dictionaries, [](const char*) { return true; }, [&v](SettingInfo& s) { v.push_back(std::move(s)); });
   return v;
 }

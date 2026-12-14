@@ -84,6 +84,7 @@ class Bitmap {
   // Populated by parseHeaders(). Used to compute the exact expected file size
   // for a well-formed BMP (varies by bit depth: ~62 for 1-bit, ~1078 for 8-bit).
   uint32_t getDataOffset() const { return bfOffBits; }
+  bool hasNativePalette() const { return nativePalette; }
 
  private:
   static uint16_t readLE16(HalFile& f);

@@ -91,6 +91,15 @@ if (parsedSize != fileSize) {
 
 ## `section.bin`
 
+### Version 103 (Korean fork)
+
+Version 103 is the Korean fork's layout after the upstream 2.1.0rc merge. The
+header is upstream's version 77 header (a `publisherFonts` byte after
+`wordSpacingPercent`) plus the Korean `paragraphIndent` and `characterWrap`
+bytes. The Korean build has no embedded-font support, so `publisherFonts` is
+always 0. TextBlocks use upstream's version 76 layout (flags byte, optional
+display forms); the Korean build stores no display forms.
+
 ### Versions 101 and 102 (Korean fork)
 
 Both keep the version 100 header. They only invalidate older caches because the
@@ -439,7 +448,7 @@ import std.mem;
 import std.string;
 import std.core;
 
-#define EXPECTED_VERSION 100
+#define EXPECTED_VERSION 103
 #define MAX_STRING_LENGTH 65535
 #define FOOTNOTE_NUMBER_LEN 32
 #define FOOTNOTE_HREF_LEN 256
@@ -505,20 +514,31 @@ struct BlockStyle {
 
 struct TextBlock {
     u16 wordCount;
-    u8 hasFocus;
+    u8 flags [[comment("Bit 0: focus split arrays present. Bit 1: display text present (v74)")]];
     u16 textBytes [[comment("Total size of text[], including one NUL per word")]];
+    u16 paragraphStartWord [[comment("Visual index of the paragraph's first logical word, 0xFFFF = continuation line")]];
+    if ((flags & 2) != 0) {
+        u16 displayBytes [[comment("Total size of display[], including one NUL per stored entry")]];
+    }
 
     if (wordCount > 0) {
+        u32 sourceRange[wordCount * 2] [[comment("Chapter codepoint range of each word: start, end (exclusive)")]];
         u16 textOff[wordCount] [[comment("Byte offset of word i's text within text[]")]];
         s16 wordXPos[wordCount];
-        if (hasFocus != 0) {
+        if ((flags & 1) != 0) {
             u16 wordFocusSuffixX[wordCount] [[comment("Suffix x offset from word start")]];
         }
+        if ((flags & 2) != 0) {
+            u16 displayOff[wordCount] [[comment("Offset within display[], 0xFFFF = resolve text[] when drawn")]];
+        }
         WordStyle wordStyle[wordCount];
-        if (hasFocus != 0) {
+        if ((flags & 1) != 0) {
             u8 wordFocusBoundary[wordCount] [[comment("UTF-8 byte boundary between bold prefix and suffix")]];
         }
         char text[textBytes] [[comment("All words back to back, each NUL-terminated")]];
+        if ((flags & 2) != 0) {
+            char display[displayBytes] [[comment("Measured form of complex-script words (shaped glyph tokens, or reordered text from a font without shaping data)")]];
+        }
     }
 
     BlockStyle blockStyle;
@@ -645,6 +665,7 @@ struct SectionBin {
     bool focusReadingEnabled;
     s8 characterSpacing;
     u8 wordSpacingPercent;
+    u8 publisherFonts [[comment("0 in the Korean build")]];
 
     u16 pageCount;
     u32 pageLutOffset;
@@ -713,6 +734,7 @@ build-assigned discovery counter — breaks ties and carries books whose
 filesystem reports no time. Fold version 3 introduced the timestamp key; a
 fold bump rebuilds ranks while preserving `firstSeen`.
 Fold version 4 preserves leading articles in title sort and search keys.
+Fold version 5 drops all Unicode 18.0 Hebrew combining marks, including U+05C8 and U+05C9.
 
 Sections are 512-byte aligned so each starts on an SD block boundary.
 

@@ -24,6 +24,8 @@ class FontCacheManager {
   void releaseSdFontCaches();
   void prewarmCache(int fontId, const char* utf8Text, uint8_t styleMask = 0x0F, bool accumulate = true);
   void logStats(const char* label = "render");
+  // Idle page lookahead for the reader. Upstream raises it for TTF fonts; the Korean build has none.
+  int getIdleLookaheadPages(int /*fontId*/) const { return 1; }
   void resetStats();
 
   // Scan-mode API: called by GfxRenderer::drawText() during scan pass

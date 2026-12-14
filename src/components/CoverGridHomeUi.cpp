@@ -30,9 +30,9 @@ constexpr int COVER_ROW_EXTRA_HEIGHT = 8;
 CoverGridHomeUi::CoverGridHomeUi(GfxRenderer& renderer)
     : UiAppHost(renderer), coverCache(renderer), renderer(renderer) {}
 
-void CoverGridHomeUi::begin(const std::vector<RecentBook>& recent, bool opds, bool apps, bool continuing) {
+void CoverGridHomeUi::begin(const std::vector<RecentBook>& recent, const SlotTab slot, bool apps, bool continuing) {
   books = &recent;
-  hasOpds = opds;
+  slotTab = slot;
   hasApps = apps;
   hasContinueReading = continuing;
   if (!recent.empty()) coverCache.begin();
@@ -290,9 +290,9 @@ void CoverGridHomeUi::drawTabs(UiScreen& screen, fui::Rect rect) {
                                              TransferIcon, BlocksIcon,  Settings2Icon};
   int count = 0;
   for (int i = 0; i < 6; ++i) {
-    if (i == 2 && !hasOpds) continue;
+    if (i == 2 && slotTab == SlotTab::NONE) continue;
     if (i == 4 && !hasApps) continue;
-    tabIcons[count] = ICONS[i];
+    tabIcons[count] = i == 2 && slotTab == SlotTab::OPDS ? BookIcon : ICONS[i];
     auto& tab = tabItems[count];
     tab.value = books->size() + count;
     tab.selected = selected == tab.value;

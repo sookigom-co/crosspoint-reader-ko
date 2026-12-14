@@ -32,8 +32,6 @@ class OtaUpdater {
     OTHER_APP_ERROR,  // dual-boot: the update slot holds another app
   };
 
-  size_t getOtaSize() const { return otaSize; }
-
   size_t getProcessedSize() const { return processedSize; }
 
   size_t getTotalSize() const { return totalSize; }
