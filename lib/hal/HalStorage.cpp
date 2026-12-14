@@ -34,6 +34,9 @@ HalStorage::HalStorage() {
 // Setup calls begin() before any storage users start.
 bool HalStorage::begin() { return SDCard.begin(); }
 
+// Unlocked like begin(): SDCard.ready() only reads the mount flag.
+bool HalStorage::ready() const { return SDCard.ready(); }
+
 // For the rest of the methods, we acquire the mutex to ensure thread safety
 
 class HalStorage::StorageLock {

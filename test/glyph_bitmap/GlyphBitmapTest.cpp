@@ -91,7 +91,8 @@ void compare(int orientation, int rotation, bool twoBit, Plane plane, bool state
       actual.data() + 16, PANEL_WIDTH, STRIDE, originY, rows, {px, py, xx - px, xy - py, yx - px, yy - py}};
   glyphBitmap::draw(bitmap.data(), width, height, twoBit, plane, state, target, local);
   EXPECT_EQ(expected, actual);
-  if (plane == Plane::GrayMSB) return;
+  // drawGrayPair covers the B/W pass (absolute) and the LSB overlay pass only.
+  if (plane != Plane::BW && plane != Plane::GrayLSB) return;
   auto pairLsb = expected;
   auto pairMsb = expected;
   auto referenceLsb = expected;

@@ -605,12 +605,10 @@ void EpubReaderActivity::idlePrewarmTick() {
   HalPowerManager::Lock powerLock;
   if (const auto p = section->loadPage(targetPage)) {
     const auto t0 = millis();
-    auto scope = fcm->createPrewarmScope(true);
+    // One page of lookahead (getIdleLookaheadPages), so nothing accumulates across pages.
+    auto scope = fcm->createPrewarmScope();
     p->render(renderer, SETTINGS.getReaderFontId(), 0, 0);
-    if (!scope.endScanAndPrewarm()) {
-      idlePrewarmOffset = maxLookahead;
-      return;
-    }
+    scope.endScanAndPrewarm();
     LOG_DBG("ERS", "Idle prewarm: page %d in %lums", targetPage, millis() - t0);
     ++idlePrewarmOffset;
   } else {

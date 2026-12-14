@@ -368,15 +368,16 @@ void BaseTheme::applyHeaderStatus(const GfxRenderer& renderer, freeink::ui::Head
   const int titleFontId = uiScaleSpec().titleFontId;
   int16_t opticalDrop = 0;
   const auto titleFont = renderer.getFontMap().find(titleFontId);
-  if (titleFont != renderer.getFontMap().end()) {
-    const EpdFontData* face = titleFont->second.getData(EpdFontFamily::REGULAR);
-    const auto capital = titleFont->second.getGlyph('H', EpdFontFamily::REGULAR);
-    if (capital && face->advanceY > 0) {
+  if (titleFont != renderer.getFontMap().end() && titleFont->second) {
+    // KO: the font map holds UnifiedFontFamily slots, so metrics come from it, not EpdFontData.
+    const UnifiedFontFamily& face = *titleFont->second;
+    const auto capital = face.getGlyph('H', EpdFontFamily::REGULAR);
+    const int advanceY = face.getAdvanceY(EpdFontFamily::REGULAR);
+    if (capital && advanceY > 0) {
       // Twice the distance from the line cell's centre to the capital's, in
       // the font's own pixels, then rounded into the renderer's line height.
-      const int drop2 = 2 * (face->ascender - capital->top) + capital->height - face->advanceY;
-      opticalDrop =
-          static_cast<int16_t>((drop2 * renderer.getLineHeight(titleFontId) + face->advanceY) / (2 * face->advanceY));
+      const int drop2 = 2 * (face.getAscender(EpdFontFamily::REGULAR) - capital->top) + capital->height - advanceY;
+      opticalDrop = static_cast<int16_t>((drop2 * renderer.getLineHeight(titleFontId) + advanceY) / (2 * advanceY));
     }
   }
   props.leadingSize = headerButtonSize;
