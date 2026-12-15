@@ -103,7 +103,8 @@ namespace {
 // v102 (KO): character-wrap layout measures superscript/subscript runs at their drawn
 //      (scaled) width, keeps the block's left inset on every line, and leaves a small
 //      gap before a glued super/subscript. A hanging indent is clamped to the left inset.
-// v103 (KO): upstream 2.1.0rc merge; the v102 header gains upstream v77's publisherFonts byte.
+// v103 (KO): upstream 2.1.0rc merge; the v102 header gains upstream v77's publisherFonts byte,
+//      and TextBlock stores upstream's display forms and BlockStyle fields.
 constexpr uint8_t SECTION_FILE_VERSION = 103;
 // Written into the version field while a build is in progress; patched to
 // SECTION_FILE_VERSION only when the build is finalized. An abandoned /

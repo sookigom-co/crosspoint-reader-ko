@@ -479,7 +479,8 @@ void GfxRenderer::drawGlyphBitmap(const uint8_t* bitmap, const int width, const 
     plane = absoluteGrayPlanes ? glyphBitmap::Plane::AbsoluteLSB : glyphBitmap::Plane::GrayLSB;
   }
 #ifdef BOARD_HAS_PSRAM
-  if (_grayPairMsb) {
+  // drawGrayPair has no absolute levels; absolute planes take the per-plane path.
+  if (_grayPairMsb && !absoluteGrayPlanes) {
     glyphBitmap::drawGrayPair(bitmap, width, height, twoBit, absoluteGrayPlanes, state, target, _grayPairMsb, clip);
     return;
   }

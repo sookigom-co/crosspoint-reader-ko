@@ -91,7 +91,7 @@ summary, and only when a subscriber exists or KOSync document matching is
 set to Binary.
 
 The firmware also appends every emit-worthy summary to its own history,
-`/.crosspoint/reading_sessions.jsonl`, with or without a subscriber. That
+`/.config/crosspoint/reading_sessions.jsonl`, with or without a subscriber. That
 history is what **Sync Progress** uploads to a CrossPoint Sync server. Its
 `doc` field follows the KOSync document matching setting, so it can differ
 from the binary `document` that plugins receive. Each line also stores the

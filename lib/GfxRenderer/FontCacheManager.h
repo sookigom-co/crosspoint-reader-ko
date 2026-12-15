@@ -40,7 +40,8 @@ class FontCacheManager {
    public:
     explicit PrewarmScope(FontCacheManager& manager);
     ~PrewarmScope();
-    void endScanAndPrewarm();
+    // Always true: no accumulated budget to exhaust (upstream signature).
+    bool endScanAndPrewarm();
     PrewarmScope(PrewarmScope&& other) noexcept;
     PrewarmScope& operator=(PrewarmScope&&) = delete;
     PrewarmScope(const PrewarmScope&) = delete;
@@ -50,7 +51,8 @@ class FontCacheManager {
     FontCacheManager* manager_;
     bool active_ = true;
   };
-  PrewarmScope createPrewarmScope();
+  // `accumulate` is ignored: lookahead is one page, so nothing is kept across pages.
+  PrewarmScope createPrewarmScope(bool accumulate = false);
 
  private:
   const std::map<int, UnifiedFontSlot>& fontMap_;

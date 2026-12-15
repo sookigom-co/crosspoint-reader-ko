@@ -367,8 +367,8 @@ class GfxRenderer {
                       TextMeasureMode mode = TextMeasureMode::Layout) const {
     return getTextAdvanceX(fontId, text.text, style, tracking, baseDir, mode);
   }
-  static bool resolveForDisplay(int /*fontId*/, const char* /*text*/, EpdFontFamily::Style /*style*/,
-                                std::string& /*out*/) {
+  bool resolveForDisplay(int /*fontId*/, const char* /*text*/, EpdFontFamily::Style /*style*/,
+                         std::string& /*out*/) const {
     return false;
   }
   class ShapingMemoScope {

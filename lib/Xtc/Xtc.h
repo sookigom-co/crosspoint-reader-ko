@@ -52,7 +52,6 @@ class Xtc {
 
   // Path accessors
   const std::string& getCachePath() const { return cachePath; }
-  const std::string& getPath() const { return filepath; }
 
   // Metadata
   std::string getTitle() const;
@@ -96,9 +95,6 @@ class Xtc {
 
   // Progress calculation
   uint8_t calculateProgress(uint32_t currentPage) const;
-
-  // Check if file is loaded
-  bool isLoaded() const { return loaded; }
 
   // Error information
   xtc::XtcError getLastError() const;
