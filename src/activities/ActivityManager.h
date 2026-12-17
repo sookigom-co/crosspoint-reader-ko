@@ -95,7 +95,8 @@ class ActivityManager {
   void goToBrowser();
   void goToPlugins(bool showOpds);
   void goToReader(std::string path, bool allowFastInitialRefresh = false);
-  void goToSleep(bool fromTimeout = false);
+  // imageAfterRestart: the sleep image a heap restart was armed to draw.
+  void goToSleep(bool fromTimeout = false, std::string imageAfterRestart = {});
   void goToBoot();
   void goToFullScreenMessage(std::string message, EpdFontFamily::Style style = EpdFontFamily::REGULAR);
   void goToCrashReport();

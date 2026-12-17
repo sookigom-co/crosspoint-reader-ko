@@ -27,6 +27,7 @@
 
 #include "CrossPointSettings.h"
 #include "CrossPointState.h"
+#include "SilentRestart.h"
 #include "SleepImageSelectionStore.h"
 #include "activities/reader/ReaderUtils.h"
 #include "components/UITheme.h"
@@ -710,6 +711,13 @@ void SleepActivity::onEnter() {
   // night-mode reader render.
   display.setInverted(false);
 
+  if (!imageAfterRestart.empty()) {
+    // Already restarted once: draw or fall back, never restart again.
+    releaseSdFontCachesForDecode(renderer);
+    if (!renderSleepImagePath(imageAfterRestart)) renderDefaultSleepScreen();
+    return;
+  }
+
   const uint8_t sleepScreen = SETTINGS.sleepScreen;
   if (sleepScreen == CrossPointSettings::SLEEP_SCREEN_MODE::TRANSPARENT_CUSTOM ||
       sleepScreen == CrossPointSettings::SLEEP_SCREEN_MODE::COVER_TRANSPARENT) {
@@ -777,6 +785,16 @@ bool SleepActivity::renderSleepImagePath(const std::string& path) const {
   return true;
 }
 
+// Draws the image; a PNG that does not fit on the heap restarts the device to draw it instead.
+bool SleepActivity::renderSleepImageOrRestart(const std::string& path) const {
+  releaseSdFontCachesForDecode(renderer);
+  if (FsHelpers::hasPngExtension(path) && !PngToFramebufferConverter::hasHeapForDecoder() &&
+      Storage.exists(path.c_str())) {
+    restartToDrawSleepImage(path);
+  }
+  return renderSleepImagePath(path);
+}
+
 bool SleepActivity::renderPreview(GfxRenderer& renderer, MappedInputManager& mappedInput, const std::string& path,
                                   const bool overlay, const PreviewUi& ui) {
   SleepActivity sleep(renderer, mappedInput);
@@ -802,13 +820,13 @@ bool SleepActivity::renderPreview(GfxRenderer& renderer, MappedInputManager& map
 
 void SleepActivity::renderCustomSleepScreen() const {
   // A root sleep.bmp (then sleep.png) takes priority over the /sleep folders.
-  if (renderSleepImagePath("/sleep.bmp") || renderSleepImagePath("/sleep.png")) return;
+  if (renderSleepImagePath("/sleep.bmp") || renderSleepImageOrRestart("/sleep.png")) return;
 
   std::string selectedPath;
   if (pickSleepFile(selectedPath)) {
     LOG_DBG("SLP", "Randomly loading: %s", selectedPath.c_str());
     delay(100);
-    if (renderSleepImagePath(selectedPath)) return;
+    if (renderSleepImageOrRestart(selectedPath)) return;
   }
 
   renderDefaultSleepScreen();

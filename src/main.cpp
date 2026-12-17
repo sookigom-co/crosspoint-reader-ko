@@ -229,12 +229,15 @@ void loadSdFonts(GfxRenderer& /*renderer*/) {
 RTC_NOINIT_ATTR uint32_t silentRebootMagic;
 RTC_NOINIT_ATTR uint32_t silentRebootTarget;
 RTC_NOINIT_ATTR uint32_t silentRebootPayload;
+// Longest SLEEP_IMAGE_DIRS entry ("/.sleep-overlay"), '/', a 255-byte name and NUL.
+RTC_NOINIT_ATTR char silentRebootSleepImage[272];
 constexpr uint32_t SILENT_REBOOT_MAGIC = 0xC1EAB007;
 constexpr uint32_t SILENT_REBOOT_TARGET_HOME = 0;
 constexpr uint32_t SILENT_REBOOT_TARGET_READER = 1;
 constexpr uint32_t SILENT_REBOOT_TARGET_SETTINGS = 2;
 constexpr uint32_t SILENT_REBOOT_TARGET_JOIN_NETWORK = 3;
-constexpr uint32_t SILENT_REBOOT_TARGET_MAX = SILENT_REBOOT_TARGET_JOIN_NETWORK;
+constexpr uint32_t SILENT_REBOOT_TARGET_SLEEP_IMAGE = 4;
+constexpr uint32_t SILENT_REBOOT_TARGET_MAX = SILENT_REBOOT_TARGET_SLEEP_IMAGE;
 constexpr uint32_t SILENT_REBOOT_LIGHT_ON = 1U << 0;
 
 // How the device is coming back to life, resolved once at boot. Both resume
@@ -310,6 +313,18 @@ void restartToHomeAfterStorageHandoff() {
   GUI.drawPopup(renderer, tr(STR_LOADING_POPUP));
   delay(50);
   handoffUsbOtgToSerialJtag();
+  ESP.restart();
+}
+
+void restartToDrawSleepImage(const std::string& path) {
+#if FREEINK_CAP_TOUCH
+  if (BoardConfig::hasTouch()) return;
+#endif
+  if (path.empty() || path.size() >= sizeof(silentRebootSleepImage)) return;
+  memcpy(silentRebootSleepImage, path.c_str(), path.size() + 1);
+  armSilentReboot(SILENT_REBOOT_TARGET_SLEEP_IMAGE);
+  LOG_INF("SLP", "Heap too fragmented for PNG; restarting to draw %s", path.c_str());
+  delay(50);
   ESP.restart();
 }
 
@@ -573,33 +588,8 @@ static bool holdSleepWhileUsbPowered() {
 }
 #endif
 
-// Enter deep sleep mode
-void enterDeepSleep(bool fromTimeout = false) {
-  HalPowerManager::Lock powerLock;  // Ensure we are at normal CPU frequency for sleep preparation
-  APP_STATE.lastSleepFromReader = activityManager.isReaderActivity();
-
-  // Sleep may end in a power-off (battery death, latch); persist the clock
-  // floor now so a later cold boot resumes from it.
-  trustedtime::note();
-
-  // Stop Bluetooth before plugin delivery can start WiFi; a timeout defers delivery.
-  deepSleepInProgress = true;
-  const bool bluetoothStopped = bleturner::beforeSleep(2000);
-  if (!bluetoothStopped) LOG_ERR("SLP", "Bluetooth did not stop; deferring sleep-event delivery");
-  deliverSleepPluginEvents(bluetoothStopped);
-
-  const bool isQuickResumeSleep =
-      SETTINGS.sleepScreen == CrossPointSettings::SLEEP_SCREEN_MODE::QUICK_RESUME ||
-      (fromTimeout &&
-       SETTINGS.quickResumeSleepScreen == CrossPointSettings::QUICK_RESUME_SLEEP_SCREEN::QUICK_RESUME_AFTER_TIMEOUT);
-  // Every sleep mode leaves a complete retained frame on the e-ink panel. Keep
-  // it visible until the first useful reader or home paint replaces it.
-  APP_STATE.showBootScreen = false;
-
-  APP_STATE.saveToFile();
-
-  activityManager.goToSleep(fromTimeout);
-
+// Powers down after the sleep screen is drawn. Does not return.
+static void finishDeepSleep(const bool isQuickResumeSleep) {
   if (isQuickResumeSleep) {
     saveSleepFrameBuffer();
   } else if (Storage.exists(SLEEP_FRAME_FILE)) {
@@ -629,6 +619,35 @@ void enterDeepSleep(bool fromTimeout = false) {
   LOG_DBG("MAIN", "Entering deep sleep");
 
   powerManager.startDeepSleep(gpio, wakeOnHeldButton);
+}
+
+// Enter deep sleep mode
+void enterDeepSleep(bool fromTimeout = false) {
+  HalPowerManager::Lock powerLock;  // Ensure we are at normal CPU frequency for sleep preparation
+  APP_STATE.lastSleepFromReader = activityManager.isReaderActivity();
+
+  // Sleep may end in a power-off (battery death, latch); persist the clock
+  // floor now so a later cold boot resumes from it.
+  trustedtime::note();
+
+  // Stop Bluetooth before plugin delivery can start WiFi; a timeout defers delivery.
+  deepSleepInProgress = true;
+  const bool bluetoothStopped = bleturner::beforeSleep(2000);
+  if (!bluetoothStopped) LOG_ERR("SLP", "Bluetooth did not stop; deferring sleep-event delivery");
+  deliverSleepPluginEvents(bluetoothStopped);
+
+  const bool isQuickResumeSleep =
+      SETTINGS.sleepScreen == CrossPointSettings::SLEEP_SCREEN_MODE::QUICK_RESUME ||
+      (fromTimeout &&
+       SETTINGS.quickResumeSleepScreen == CrossPointSettings::QUICK_RESUME_SLEEP_SCREEN::QUICK_RESUME_AFTER_TIMEOUT);
+  // Every sleep mode leaves a complete retained frame on the e-ink panel. Keep
+  // it visible until the first useful reader or home paint replaces it.
+  APP_STATE.showBootScreen = false;
+
+  APP_STATE.saveToFile();
+
+  activityManager.goToSleep(fromTimeout);
+  finishDeepSleep(isQuickResumeSleep);
 }
 
 void setupDisplayAndFonts(bool seamless = false) {
@@ -709,12 +728,21 @@ void setup() {
   // Read-and-clear so a panic later in setup() doesn't loop into silent reboot.
   // Bound the target range too — RTC_NOINIT memory is uninitialized on cold boot.
   const bool isSilentReboot = (silentRebootMagic == SILENT_REBOOT_MAGIC);
-  const uint32_t snapshotTarget =
-      (isSilentReboot && silentRebootTarget <= SILENT_REBOOT_TARGET_MAX) ? silentRebootTarget : 0;
+  uint32_t snapshotTarget = (isSilentReboot && silentRebootTarget <= SILENT_REBOOT_TARGET_MAX) ? silentRebootTarget : 0;
   const bool silentRebootLightOn = isSilentReboot && (silentRebootPayload & SILENT_REBOOT_LIGHT_ON) != 0;
+  std::string sleepImageAfterRestart;
+  if (snapshotTarget == SILENT_REBOOT_TARGET_SLEEP_IMAGE) {
+    const size_t len = strnlen(silentRebootSleepImage, sizeof(silentRebootSleepImage));
+    if (len > 0 && len < sizeof(silentRebootSleepImage)) {
+      sleepImageAfterRestart.assign(silentRebootSleepImage, len);
+    } else {
+      snapshotTarget = SILENT_REBOOT_TARGET_HOME;
+    }
+  }
   silentRebootMagic = 0;
   silentRebootTarget = 0;
   silentRebootPayload = 0;
+  silentRebootSleepImage[0] = '\0';
 
   gpio.begin();
   // Force CPU to 160 MHz before HalPowerManager records normalFreq, otherwise
@@ -935,6 +963,11 @@ void setup() {
   } else if (rebootedFromPanic) {
     // If we rebooted from a panic, go to crash report screen to show the panic info
     activityManager.goToCrashReport();
+  } else if (resume == BootResume::Silent && snapshotTarget == SILENT_REBOOT_TARGET_SLEEP_IMAGE) {
+    HalPowerManager::Lock powerLock;
+    deepSleepInProgress = true;
+    activityManager.goToSleep(false, std::move(sleepImageAfterRestart));
+    finishDeepSleep(false);
   } else if (resume == BootResume::Silent && snapshotTarget == SILENT_REBOOT_TARGET_READER &&
              !APP_STATE.openEpubPath.empty()) {
     activityManager.goToReader(APP_STATE.openEpubPath);

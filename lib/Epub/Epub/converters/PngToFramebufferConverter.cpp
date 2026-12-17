@@ -313,6 +313,10 @@ int pngDrawCallback(PNGDRAW* pDraw) {
 
 }  // namespace
 
+bool PngToFramebufferConverter::hasHeapForDecoder() {
+  return HalMemory::getDefaultHeap().largestBlockBytes >= MIN_FREE_HEAP_FOR_PNG;
+}
+
 bool PngToFramebufferConverter::getDimensionsStatic(const std::string& imagePath, ImageDimensions& out) {
   // Check the largest contiguous block, not total free: the PNG decoder is a single ~44 KB
   // allocation, so total free misleads on a fragmented heap (ko.17's repeated decoder alloc
