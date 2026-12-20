@@ -893,6 +893,15 @@ paired again there, which removes the pairing from the first app.
      replaces them (the other app added or removed a device); a chosen remote
      that is no longer listed is dropped with its button table. When the stored
      pairings cannot be read, the file's list is used.
+  4. The exception to step 3: CrossPoint records in NVS (`cp-bt-file`
+     namespace: count `n` and device blob `b`) the last file list known to
+     match the stored pairings. It is updated after each successful save and
+     at boot. When the file still has the same addresses as that record and
+     the stored pairings can be read, the file is taken as unchanged since
+     CrossPoint last matched it, so CrossPoint's own later save failed. The
+     stored pairings are kept and the file is written again from them. When
+     there is no record (CrossPoint has not yet written or matched the file,
+     or a record update failed and the record was removed), step 3 applies.
 - Nothing is merged on the first boot. This build is installed with a full
   flash (which erases the stored pairings) and with `/.config`, `/.crosspoint`
   and `/microslate` deleted from the SD card, so the device list starts empty.
@@ -905,7 +914,8 @@ paired again there, which removes the pairing from the first app.
 - The whole document is rewritten on save; unknown fields are not preserved.
   Saves go through `bluetooth.json.tmp` and a replace, like the other stores,
   and a `.tmp` left by a power cut is not read. A save that fails (card asleep
-  or removed) is not retried by CrossPoint (MicroSlate retries its own write):
-  the next boot takes the file's list, so a remote paired then disappears from
-  the list (its bond stays) and one forgotten then returns without a bond and
-  must be forgotten again.
+  or removed) is normally retried on the next boot (boot step 4): a remote
+  paired stays listed and one forgotten stays forgotten. Without a record, or
+  when the other app also changes the file before that boot, the file's list
+  wins: a remote paired in CrossPoint then disappears from the list (its bond
+  stays), and one forgotten returns without a bond and must be forgotten again.

@@ -25,32 +25,38 @@ static_assert(offsetof(SdkPairing, addr) == offsetof(Device, addr) && sizeof(Sdk
 static_assert(offsetof(SdkPairing, name) == offsetof(Device, name) && sizeof(SdkPairing::name) == sizeof(Device::name));
 static_assert(offsetof(SdkPairing, addrType) == offsetof(Device, addrType));
 
-enum class FileState : uint8_t { Missing, Loaded, Unreadable };
+// The last file list known to match the stored pairings, in the SDK's blob layout.
+constexpr const char* SYNCED_NAMESPACE = "cp-bt-file";
 
-// False when the SDK's record cannot be read whole; `list` is then empty.
-bool readPairings(List& list) {
+enum class ReadState : uint8_t { Missing, Loaded, Unreadable };
+
+// `list` is empty unless Loaded.
+ReadState readStored(const char* ns, List& list) {
   list.count = 0;
   Preferences prefs;
-  // The namespace exists only once the SDK has stored a pairing.
-  if (!prefs.begin(SDK_NAMESPACE, true)) return true;
+  if (!prefs.begin(ns, true)) return ReadState::Missing;
+  if (!prefs.isKey("n")) {
+    prefs.end();
+    return ReadState::Missing;
+  }
   uint8_t count = prefs.getUChar("n", 0);
   if (count > MAX_DEVICES) count = MAX_DEVICES;
   const size_t bytes = count * sizeof(Device);
   const bool whole = count == 0 || prefs.getBytes("b", list.devices, bytes) == bytes;
   prefs.end();
-  if (!whole) return false;
+  if (!whole) return ReadState::Unreadable;
   for (uint8_t i = 0; i < count; i++) {
     list.devices[i].addr[sizeof(Device::addr) - 1] = '\0';
     list.devices[i].name[sizeof(Device::name) - 1] = '\0';
   }
   list.count = count;
-  return true;
+  return ReadState::Loaded;
 }
 
-bool writePairings(const List& list) {
+bool writeStored(const char* ns, const List& list) {
   Preferences prefs;
-  if (!prefs.begin(SDK_NAMESPACE, false)) return false;
-  // Zero "n" first so a power cut between commits leaves no pairings, not a count/blob size mismatch.
+  if (!prefs.begin(ns, false)) return false;
+  // Zero "n" first so a power cut between commits leaves an empty list, not a count/blob size mismatch.
   bool ok = prefs.putUChar("n", 0) == 1;
   if (ok && list.count > 0) {
     const size_t bytes = list.count * sizeof(Device);
@@ -60,21 +66,39 @@ bool writePairings(const List& list) {
   return ok;
 }
 
-FileState readFile(List& list) {
+// False when the SDK's record cannot be read whole; no record yet reads as empty.
+bool readPairings(List& list) { return readStored(SDK_NAMESPACE, list) != ReadState::Unreadable; }
+
+bool writePairings(const List& list) { return writeStored(SDK_NAMESPACE, list); }
+
+void rememberSynced(const List& list) {
+  if (writeStored(SYNCED_NAMESPACE, list)) return;
+  LOG_ERR("BT", "Failed to record the list synced with %s", FILE_PATH);
+  // A stale record would make a later change by the other app look like this app's missed save.
+  Preferences prefs;
+  if (prefs.begin(SYNCED_NAMESPACE, false)) {
+    prefs.remove("n");
+    prefs.end();
+  }
+}
+
+ReadState readFile(List& list) {
   // exists() is also false without a card; then nothing is known about the file.
-  if (!Storage.exists(FILE_PATH)) return Storage.ready() ? FileState::Missing : FileState::Unreadable;
+  if (!Storage.exists(FILE_PATH)) return Storage.ready() ? ReadState::Missing : ReadState::Unreadable;
   JsonDocument doc;
   if (!PersistableStoreBase::readDocFromFile(FILE_PATH, doc) || !fromJson(doc.as<JsonVariantConst>(), list)) {
-    return FileState::Unreadable;
+    return ReadState::Unreadable;
   }
-  return FileState::Loaded;
+  return ReadState::Loaded;
 }
 
 // Logs on failure.
 bool writeFile(const List& list) {
   JsonDocument doc;
   toJson(list, doc);
-  return PersistableStoreBase::writeDocToFile(FILE_PATH, doc);
+  if (!PersistableStoreBase::writeDocToFile(FILE_PATH, doc)) return false;
+  rememberSynced(list);
+  return true;
 }
 
 }  // namespace
@@ -84,21 +108,33 @@ bool syncAtBoot() {
   const bool pairingsRead = readPairings(pairings);
   if (!pairingsRead) LOG_ERR("BT", "Stored pairings unreadable; %s decides", FILE_PATH);
   List file;
-  const FileState state = readFile(file);
-  if (state == FileState::Unreadable) {
+  const ReadState state = readFile(file);
+  if (state == ReadState::Unreadable) {
     LOG_ERR("BT", "%s unreadable; pairings left as they are", FILE_PATH);
     return false;
   }
-  if (state == FileState::Missing) {
+  if (state == ReadState::Missing) {
     // An empty list from a failed read would make the next boot forget every pairing.
     if (pairingsRead) writeFile(pairings);
     return false;
   }
-  if (sameAddresses(file, pairings)) return false;
+  List synced;
+  const bool syncedKnown = readStored(SYNCED_NAMESPACE, synced) == ReadState::Loaded;
+  if (sameAddresses(file, pairings)) {
+    if (!syncedKnown || !sameAddresses(file, synced)) rememberSynced(file);
+    return false;
+  }
+  // The other app left the file as it was, so this app's later save failed.
+  if (pairingsRead && syncedKnown && sameAddresses(file, synced)) {
+    LOG_INF("BT", "%s missed a save; rewriting it from the stored pairings", FILE_PATH);
+    writeFile(pairings);
+    return false;
+  }
   if (!writePairings(file)) {
     LOG_ERR("BT", "Failed to store pairings from %s", FILE_PATH);
     return false;
   }
+  rememberSynced(file);
   LOG_INF("BT", "Pairings taken from %s (%u devices)", FILE_PATH, file.count);
   return true;
 }
