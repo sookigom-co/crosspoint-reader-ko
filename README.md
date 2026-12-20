@@ -70,36 +70,36 @@ https://crosspointreader.com/#unlock-tool before you can flash CrossPoint.
 
 **You do not need this tool if you bought your device directly from xteink.com.** Those units are not locked.
 
-**Not sure if your device is locked?** Power it on, connect the USB-C cable, and try flashing via the web flasher first (see
-[Install firmware](#install-firmware) below). If the browser's serial device picker does not show your device, try a different
-USB port or browser before assuming the device is locked. Only reach for the unlocker if the device still doesn't appear.
+**Not sure if your device is locked?** Power it on, connect the USB-C cable, and try flashing first (see
+[Install firmware](#install-firmware) below). If your computer does not show the device's serial port, try a different
+USB port or cable before assuming the device is locked. Only reach for the unlocker if the device still doesn't appear.
 
 > ### ⚠️ WARNING: READ THIS BEFORE USING THE UNLOCKER ⚠️
 > 
 > **The only officially supported firmwares in the unlock tool are CrossPoint and CrossInk.**
 > 
 > Flashing any other firmware on a USB-locked device may **permanently brick the device** or leave it **permanently
-> stuck on that firmware with no recovery path**. Once USB flashing is re-locked, your only way back is via OTA, and if
-> the firmware you flashed doesn't support OTA, **there is no way out**.
+> stuck on that firmware with no recovery path**. Once USB flashing is re-locked, your only way back is an update
+> started from the firmware on the device. If that firmware cannot update itself, **there is no way out**.
+>
+> **This build has no OTA (Wi-Fi) update.** Without USB, it can only update from the SD card (Settings → System →
+> SD Card Firmware Update; not available on the BOOX Picco), and it refuses an SD-card update while another app such as MicroSlate is installed in the
+> other firmware slot (see [Home Screen](USER_GUIDE.md#31-home-screen)). Do not install this build on a USB-locked
+> device unless you accept that risk.
 
 ## Install firmware
 
-### Web installer (recommended)
+This build is published on [this fork's releases page](https://github.com/sookigom-co/crosspoint-reader-ko/releases).
+The web installer at https://crosspointreader.com/#flash-tools installs the official CrossPoint, not this build.
 
-1. Connect your device to your computer via USB-C and wake/unlock the device
-2. Go to https://crosspointreader.com/#flash-tools, select your device (X3, X4, Xteink X4Pro, Seeed reTerminal Sticky, or M5PaperMono), and choose an official CrossPoint release.
+> **NOTE:** These steps do not apply to the BOOX Picco. It has a different partition layout, no `-full.bin` image,
+> and no SD-card update.
 
-### Web installer (specific version)
+### First install (command line)
 
-1. Connect your device to your computer via USB-C and wake/unlock the device
-2. Download the firmware file for your device from [Releases](https://github.com/crosspoint-reader/crosspoint-reader/releases), or compile yourself.
-3. Go to https://crosspointreader.com/#flash-tools, select your device, click "Custom .bin" and upload the firmware file.
-
-### Revert to Official Firmware
-
-To revert to the official firmware, you can also flash the latest official firmware using https://crosspointreader.com/#flash-tools.
-
-### Command line
+The first install must be a full flash: the `-full.bin` image written from address `0x0`. It also erases the
+settings stored inside the device. Settings and data from an earlier build do not carry over (see
+[Data caching](#data-caching)).
 
 1. Install [`esptool`](https://github.com/espressif/esptool):
 
@@ -107,25 +107,47 @@ To revert to the official firmware, you can also flash the latest official firmw
 pip install esptool
 ```
 
-2. Download the firmware file for your device from the [releases page](https://github.com/crosspoint-reader/crosspoint-reader/releases).
-3. Connect your device via USB-C.
-4. Find the device port. On Linux, run `dmesg` after connecting. On macOS:
+2. Download the `-full.bin` image for your device from the [releases page](https://github.com/sookigom-co/crosspoint-reader-ko/releases).
+3. Delete `/.config`, `/.crosspoint`, and `/microslate` from the SD card.
+4. Connect your device via USB-C.
+5. Find the device port. On Linux, run `dmesg` after connecting. On macOS:
 
 ```bash
 log stream --predicate 'subsystem == "com.apple.iokit"' --info
 ```
 
-5. Flash an X3 or X4:
+6. Flash an X3 or X4:
 
 ```bash
-esptool.py --chip esp32c3 --port /dev/ttyACM0 --baud 921600 write_flash 0x10000 /path/to/firmware.bin
+esptool.py --chip esp32c3 --port /dev/ttyACM0 --baud 921600 write_flash 0x0 /path/to/<image>-full.bin
 ```
 
-   Flash an Xteink X4Pro, Seeed reTerminal Sticky, or M5PaperMono:
+   Flash an ESP32-S3 device (Xteink X4Pro, Seeed reTerminal Sticky, M5PaperMono, and others):
 
 ```bash
-esptool.py --chip esp32s3 --port /dev/ttyACM0 --baud 921600 write_flash 0x10000 /path/to/firmware.bin
+esptool.py --chip esp32s3 --port /dev/ttyACM0 --baud 921600 write_flash 0x0 /path/to/<image>-full.bin
 ```
+
+### Update an installed build
+
+- **SD card**: copy the app image (for example `crosspoint-<version>-<device>.bin`) to the SD card and select it in Settings →
+  System → SD Card Firmware Update. This is refused while another app such as MicroSlate is installed in the other
+  firmware slot.
+- **USB**: write the app image to the first slot at `0x10000`. This works only while CrossPoint runs from that slot:
+  after a full flash, and before any SD-card update (an SD-card update writes the other slot). With MicroSlate
+  installed, SD-card updates are refused, so CrossPoint stays in the first slot. If you are not sure, follow
+  [First install](#first-install-command-line).
+
+```bash
+esptool.py --chip esp32c3 --port /dev/ttyACM0 --baud 921600 write_flash 0x10000 /path/to/crosspoint-<version>-<device>.bin
+```
+
+  Use `--chip esp32s3` for ESP32-S3 devices. If a release has only a `-full.bin` image, follow
+  [First install](#first-install-command-line); this erases settings and data from the earlier build.
+
+### Revert to Official Firmware
+
+To revert to the official firmware, flash the latest official firmware using https://crosspointreader.com/#flash-tools.
 
 ### Manual
 
