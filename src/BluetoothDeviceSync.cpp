@@ -50,10 +50,11 @@ bool readPairings(List& list) {
 bool writePairings(const List& list) {
   Preferences prefs;
   if (!prefs.begin(SDK_NAMESPACE, false)) return false;
-  bool ok = prefs.putUChar("n", list.count) == 1;
+  // Zero "n" first so a power cut between commits leaves no pairings, not a count/blob size mismatch.
+  bool ok = prefs.putUChar("n", 0) == 1;
   if (ok && list.count > 0) {
     const size_t bytes = list.count * sizeof(Device);
-    ok = prefs.putBytes("b", list.devices, bytes) == bytes;
+    ok = prefs.putBytes("b", list.devices, bytes) == bytes && prefs.putUChar("n", list.count) == 1;
   }
   prefs.end();
   return ok;
